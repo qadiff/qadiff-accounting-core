@@ -12,12 +12,14 @@ def sample : Input :=
 #guard (rowFor sample cash).closing == 130
 #guard (rowFor sample cash).debit == 30
 #guard (rowFor sample sales).credit == 30
-#guard checkResult sample (calculate sample)
-#guard !checkResult sample { calculate sample with rows := [] }
-#guard !checkResult sample { calculate sample with rows := (calculate sample).rows ++ (calculate sample).rows }
-#guard !checkResult sample { calculate sample with carryForward := [] }
-#guard checkResult sample { rows := (calculate sample).rows.reverse,
-                            carryForward := (calculate sample).carryForward.reverse }
+
+private def sampleResult := calculate sample
+#guard checkResult sample sampleResult
+#guard !checkResult sample { sampleResult with rows := [] }
+#guard !checkResult sample { sampleResult with rows := sampleResult.rows ++ sampleResult.rows }
+#guard !checkResult sample { sampleResult with carryForward := [] }
+#guard checkResult sample { rows := sampleResult.rows.reverse,
+                            carryForward := sampleResult.carryForward.reverse }
 #guard net (reversePostings [⟨cash, 30⟩, ⟨sales, -30⟩]) cash == -30
 #guard unitTotal [⟨⟨"cash", "JPY"⟩, 10⟩, ⟨⟨"cash", "USD"⟩, -10⟩] "JPY" == 10
 

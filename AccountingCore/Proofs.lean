@@ -22,7 +22,8 @@ theorem net_eq_debits_sub_credits (ps : List Posting) (k : Key) :
 theorem row_closing_equation (i : Input) (k : Key) :
     (rowFor i k).closing =
       (rowFor i k).opening + (rowFor i k).debit - (rowFor i k).credit := by
-  simp only [rowFor]
+  change net i.opening k + net (movements i) k =
+    net i.opening k + debits (movements i) k - credits (movements i) k
   have h := net_eq_debits_sub_credits (movements i) k
   omega
 

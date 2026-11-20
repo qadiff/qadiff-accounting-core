@@ -63,15 +63,24 @@ def reversePostings (ps : List Posting) : List Posting :=
 
 def movements (i : Input) : List Posting := i.entries.flatMap (·.postings)
 
-def keys (i : Input) : List Key := ((i.opening ++ movements i).map (·.key)).eraseDups
+private def postingKeys (postings : List Posting) : List Key :=
+  (postings.map (·.key)).eraseDups
+
+def keys (i : Input) : List Key := postingKeys (i.opening ++ movements i)
+
+private def rowFrom (opening journal : List Posting) (k : Key) : Row :=
+  let openingBalance := net opening k
+  { key := k, opening := openingBalance,
+    debit := debits journal k, credit := credits journal k,
+    closing := openingBalance + net journal k }
 
 /-- The reference meaning of a row, before choosing any efficient storage representation. -/
 def rowFor (i : Input) (k : Key) : Row :=
-  { key := k, opening := net i.opening k,
-    debit := debits (movements i) k, credit := credits (movements i) k,
-    closing := net i.opening k + net (movements i) k }
+  rowFrom i.opening (movements i) k
 
-def specifiedRows (i : Input) : List Row := (keys i).map (rowFor i)
+def specifiedRows (i : Input) : List Row :=
+  let journal := movements i
+  (postingKeys (i.opening ++ journal)).map (rowFrom i.opening journal)
 
 private def carryFromRows (rows : List Row) : List Posting :=
   rows.filterMap fun r =>

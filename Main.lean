@@ -9,7 +9,7 @@ private def readRequest (stdin : IO.FS.Stream) : IO (Except String String) := do
     if chunk.isEmpty then
       break
     if bytes.size + chunk.size > maxCheckRequestBytes then
-      return .error "LIMIT: request exceeds 256 MiB"
+      return .error requestLimitError
     bytes := bytes ++ chunk
   match String.fromUTF8? bytes with
   | some request => return .ok request

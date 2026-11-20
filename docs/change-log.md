@@ -1,5 +1,10 @@
 # Change log
 
+## Refactoring — 2026-11-20
+
+- Reuse the flattened journal across report rows and compute each opening balance once per row.
+- Share the v1 response envelope and the subprocess harness used for protocol and schema tests.
+
 ## 0.1.0 working tree — 2026-11-20
 
 - Separate request byte limits for `calculate` and `check` and bound the native input reader.

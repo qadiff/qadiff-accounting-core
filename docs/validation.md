@@ -10,6 +10,7 @@ Date: 2026-11-20 (Asia/Tokyo). Environment: macOS arm64, Lean 4.35.0. Local prot
 | `lake env leanchecker --fresh AccountingCore` | Passed: replayed the imported/declared Core proof environment into a fresh kernel environment; this is **not** a separate external prover implementation |
 | `python3 tests/test_protocol.py` | Passed: 148 native Core calls, 40 generated multi-unit books compared with an independent Python integer implementation, output mutations, carry-forward and rejection cases. A 4,100-account result could be checked in a request larger than 16 MiB; `calculate` still rejected a request above its limit. |
 | `python3 tests/test_schema.py` | Draft 2020-12 schema validated with jsonschema 4.26.0. Three executable examples and 11 boundary cases agreed between the schema and the native executable. |
+| Refactoring comparison | Compared the executable against commit `15279b5`. All 47 responses matched byte for byte across example requests, generated books, candidate mutations and malformed input. |
 | .NET consumer | C# independently computed results accepted; altered/duplicated/missing results and an invalid policy proposal rejected; see Tools' validation record |
 | Native linkage inspection | macOS binary linked only to system `libc++`/`libSystem`; no Lean dylib path required by this built artifact |
 

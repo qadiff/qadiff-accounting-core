@@ -1,5 +1,10 @@
 # Scope and decisions
 
+## 2026-11-20 Reference calculation and test organization
+
+- Share journal preparation between key discovery and row construction. Keep exact per-key arithmetic, result ordering and the existing proof statements.
+- Use one subprocess harness for protocol and schema checks. Keep the independent Python oracle in the protocol tests.
+
 ## 2026-11-20 Protocol bounds and checking
 
 - Keep the 16 MiB limit for `calculate` requests and allow 256 MiB for `check` requests so the source and full candidate fit in a compact envelope. Both operations keep the same snapshot, identifier and amount bounds.

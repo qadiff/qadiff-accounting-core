@@ -6,6 +6,12 @@ open Lean
 
 def maxCalculateRequestBytes : Nat := 16 * 1024 * 1024
 def maxCheckRequestBytes : Nat := 256 * 1024 * 1024
+def requestLimitError : String := "LIMIT: request exceeds 256 MiB"
+
+private def protocolVersion : Nat := 1
+
+private def envelope (ok : Bool) (payload : List (String × Json)) : Json :=
+  Json.mkObj ([("protocolVersion", toJson protocolVersion), ("ok", toJson ok)] ++ payload)
 
 def ensure (condition : Bool) (message : String) : Except String Unit :=
   if condition then pure () else throw message
@@ -129,34 +135,37 @@ private def diagnostics (expected r : Result) : Array String := Id.run do
   return errors
 
 private def handle (j : Json) (requestBytes : Nat) : Except String Json := do
-  let _ ← naturalFrom (← j.getObjVal? "protocolVersion") [1] "PROTOCOL_VERSION: expected 1"
+  let _ ← naturalFrom (← j.getObjVal? "protocolVersion") [protocolVersion] "PROTOCOL_VERSION: expected 1"
   let operation ← (← j.getObjVal? "operation").getStr?
-  ensure (operation == "calculate" || operation == "check") "OPERATION: expected calculate or check"
-  if operation == "calculate" then
-    ensure (requestBytes ≤ maxCalculateRequestBytes) "LIMIT: calculate request exceeds 16 MiB"
-    fields j ["protocolVersion", "operation", "input"]
-  else
-    fields j ["protocolVersion", "operation", "input", "result"]
+  let commonFields := ["protocolVersion", "operation", "input"]
+  let shouldCheck ← match operation with
+    | "calculate" => do
+      ensure (requestBytes ≤ maxCalculateRequestBytes) "LIMIT: calculate request exceeds 16 MiB"
+      fields j commonFields
+      pure false
+    | "check" => do
+      fields j (commonFields ++ ["result"])
+      pure true
+    | _ => throw "OPERATION: expected calculate or check"
   let input ← parseInput (← j.getObjVal? "input")
   let reference ← checkedReference input
-  if operation == "calculate" then
-    pure <| Json.mkObj [("protocolVersion", toJson (1 : Nat)), ("ok", toJson true),
-                        ("result", resultJson reference)]
-  else
+  if shouldCheck then
     let actual ← parseResult (← j.getObjVal? "result")
     let valid := checkAgainst reference actual
-    pure <| Json.mkObj [("protocolVersion", toJson (1 : Nat)), ("ok", toJson true),
-                        ("valid", toJson valid),
-                        ("errors", toJson (if valid then #[] else diagnostics reference actual))]
+    return envelope true [("valid", toJson valid),
+                          ("errors", toJson (if valid then #[] else diagnostics reference actual))]
+  else
+    return envelope true [("result", resultJson reference)]
 
 def errorResponse (error : String) : Json :=
-  Json.mkObj [("protocolVersion", toJson (1 : Nat)), ("ok", toJson false), ("error", toJson error)]
+  envelope false [("error", toJson error)]
 
 def response (text : String) : Json :=
+  let requestBytes := text.utf8ByteSize
   let result := do
-    ensure (text.utf8ByteSize ≤ maxCheckRequestBytes) "LIMIT: request exceeds 256 MiB"
+    ensure (requestBytes ≤ maxCheckRequestBytes) requestLimitError
     let request ← Json.parse text
-    handle request text.utf8ByteSize
+    handle request requestBytes
   match result with
   | .ok value => value
   | .error error => errorResponse error

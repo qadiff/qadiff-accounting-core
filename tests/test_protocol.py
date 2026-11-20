@@ -4,31 +4,9 @@ import argparse
 import copy
 import json
 import random
-import subprocess
 from collections import defaultdict
-from pathlib import Path
 
-parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--binary", default=str(Path(__file__).resolve().parents[1] / ".lake/build/bin/accounting-core"))
-args = parser.parse_args()
-calls = 0
-
-
-def submit(raw):
-    global calls
-    completed = subprocess.run([args.binary], input=raw, text=True, capture_output=True,
-                               check=True, timeout=30)
-    response = json.loads(completed.stdout)
-    assert response["protocolVersion"] == 1
-    calls += 1
-    return response
-
-
-def call(operation, data, result=None):
-    request = dict(protocolVersion=1, operation=operation, input=data)
-    if result is not None:
-        request["result"] = result
-    return submit(json.dumps(request))
+from core_process import CoreProcess, DEFAULT_BINARY, ROOT
 
 
 def oracle(data):
@@ -51,104 +29,143 @@ def oracle(data):
     return dict(rows=result, carryForward=carry)
 
 
-root = Path(__file__).resolve().parents[1]
-sample = json.loads((root / "examples/calculate.json").read_text())["input"]
-expected = oracle(sample)
-calculated = call("calculate", sample)
-assert calculated["ok"]
-assert call("check", sample, expected)["valid"]
-assert call("check", sample, calculated["result"])["valid"]
-permuted = {key: list(reversed(value)) for key, value in expected.items()}
-assert call("check", sample, permuted)["valid"]
+def calculate(core, data):
+    response = core.request("calculate", data)
+    assert response["ok"] is True, response
+    return response["result"]
 
-# Compensating mistakes keep total balance zero; a balance-only checker would miss these.
-bad = copy.deepcopy(expected)
-bad["rows"][0]["closing"] = str(int(bad["rows"][0]["closing"]) + 1)
-bad["rows"][1]["closing"] = str(int(bad["rows"][1]["closing"]) - 1)
-assert not call("check", sample, bad)["valid"]
-bad = copy.deepcopy(expected)
-bad["rows"][0]["debit"] = str(int(bad["rows"][0]["debit"]) + 7)
-bad["rows"][0]["credit"] = str(int(bad["rows"][0]["credit"]) + 7)
-assert not call("check", sample, bad)["valid"]
-for collection in ("rows", "carryForward"):
-    bad = copy.deepcopy(expected)
-    bad[collection].append(copy.deepcopy(bad[collection][0]))
-    assert not call("check", sample, bad)["valid"]
-    bad = copy.deepcopy(expected)
-    bad[collection].pop()
-    assert not call("check", sample, bad)["valid"]
-bad = copy.deepcopy(expected)
-bad["rows"].append(dict(account="unused", unit="JPY", opening="0", debit="0", credit="0", closing="0"))
-assert not call("check", sample, bad)["valid"]
 
-for token in ("01", "+1", "-0", "1.0", "1e2", 1):
-    bad = copy.deepcopy(sample)
-    bad["entries"][0]["postings"][0]["amount"] = token
-    assert not call("calculate", bad)["ok"]
-bad = copy.deepcopy(sample)
-bad["entries"].append(copy.deepcopy(bad["entries"][0]))
-assert "DUPLICATE_ENTRY_ID" in call("calculate", bad)["error"]
-bad = copy.deepcopy(sample)
-bad["units"].append(dict(id="JPY", scale=2))
-assert "UNIT_DEFINITIONS" in call("calculate", bad)["error"]
-bad = copy.deepcopy(sample)
-bad["opening"].append(copy.deepcopy(bad["opening"][0]))
-assert "DUPLICATE_OPENING_KEY" in call("calculate", bad)["error"]
-bad = copy.deepcopy(sample)
-bad["entries"][0]["postings"][0]["unit"] = "UNKNOWN"
-assert "UNKNOWN_UNIT" in call("calculate", bad)["error"]
-bad = copy.deepcopy(sample)
-bad["entries"][0]["postings"][0]["unit"] = "USD"
-assert "UNBALANCED_ENTRY" in call("calculate", bad)["error"]
-assert not call("check", bad, expected)["ok"]  # Invalid source input cannot earn a pass.
+def check(core, data, result, *, valid):
+    response = core.request("check", data, result)
+    assert response["ok"] is True and response["valid"] is valid, response
 
-# The bounded wire must never return amounts its own checker/next opening cannot read.
-huge = "9" * 1023
-bounded = dict(units=[dict(id="TOK", scale=6)], opening=[], entries=[
-    dict(id=f"large-{n}", postings=[dict(account="a", unit="TOK", amount=huge),
-                                  dict(account="b", unit="TOK", amount="-" + huge)])
-    for n in range(11)])
-assert "LIMIT_RESULT" in call("calculate", bounded)["error"]
-assert "LIMIT_RESULT" in call("check", bounded, dict(rows=[], carryForward=[]))["error"]
 
-# A supported calculation whose original input and complete result exceed 16 MiB together.
-limit = 16 * 1024 * 1024
-amount = "9" * 1021
-opening = [dict(account=f"account-{n:04d}", unit="USD", amount=amount if n % 2 else "-" + amount)
-           for n in range(4100)]
-large = dict(units=[dict(id="USD", scale=2)], opening=opening, entries=[])
-calculated_large = call("calculate", large)
-assert calculated_large["ok"], calculated_large
-result = calculated_large["result"]
-assert len(result["rows"]) == len(opening)
-assert len(json.dumps(dict(input=large, result=result), separators=(",", ":")).encode()) > limit
-assert call("check", large, result)["valid"]
+def reject(response, code=None):
+    assert response["ok"] is False and isinstance(response["error"], str), response
+    if code:
+        assert response["error"].partition(":")[0] == code, response
 
-# The larger check envelope does not increase the calculate limit.
-payload = json.dumps(dict(protocolVersion=1, operation="calculate", input=sample))
-oversize = submit(payload.ljust(limit + 1))
-assert not oversize["ok"] and oversize["error"] == "LIMIT: calculate request exceeds 16 MiB"
 
-rng = random.Random(20261114)
-for run in range(40):
-    data = dict(units=[dict(id="JPY", scale=0), dict(id="USD", scale=2)], opening=[], entries=[])
-    for n in range(rng.randrange(1, 12)):
-        unit = rng.choice(["JPY", "USD"])
-        amount = rng.randrange(0, 10**60)
-        ps = [dict(account=rng.choice(["cash", "bank", "expense"]), unit=unit, amount=str(amount)),
-              dict(account=rng.choice(["capital", "sales", "cash"]), unit=unit, amount=str(-amount))]
-        data["entries"].append(dict(id=f"entry-{n}", postings=ps))
-    own = oracle(data)
-    assert call("check", data, own)["valid"]
-    actual = call("calculate", data)
-    assert actual["ok"]
-    assert sorted(actual["result"]["rows"], key=lambda x: (x["account"], x["unit"])) == sorted(
-        own["rows"], key=lambda x: (x["account"], x["unit"]))
-    # Closing becomes the exact next opening; an empty next period cannot change it.
-    next_period = dict(units=data["units"], opening=actual["result"]["carryForward"], entries=[])
-    following = call("calculate", next_period)
-    assert following["ok"]
-    assert sorted(following["result"]["carryForward"], key=lambda x: (x["account"], x["unit"])) == sorted(
-        actual["result"]["carryForward"], key=lambda x: (x["account"], x["unit"]))
+def verify_result_comparison(core, sample, expected):
+    check(core, sample, expected, valid=True)
+    check(core, sample, calculate(core, sample), valid=True)
+    permuted = {key: list(reversed(value)) for key, value in expected.items()}
+    check(core, sample, permuted, valid=True)
 
-print(f"Protocol tests passed: {calls} Core calls, independent multi-unit oracle, 40 generated books, round-trip limits and mutations.")
+    # Compensating errors preserve total balance or closing, while changing the report.
+    changed_closing = copy.deepcopy(expected)
+    changed_closing["rows"][0]["closing"] = str(int(changed_closing["rows"][0]["closing"]) + 1)
+    changed_closing["rows"][1]["closing"] = str(int(changed_closing["rows"][1]["closing"]) - 1)
+    check(core, sample, changed_closing, valid=False)
+
+    changed_turnover = copy.deepcopy(expected)
+    row = changed_turnover["rows"][0]
+    row["debit"] = str(int(row["debit"]) + 7)
+    row["credit"] = str(int(row["credit"]) + 7)
+    check(core, sample, changed_turnover, valid=False)
+
+    for name, items in expected.items():
+        check(core, sample, {**expected, name: [*items, items[0]]}, valid=False)
+        check(core, sample, {**expected, name: items[:-1]}, valid=False)
+    extra_row = dict(account="unused", unit="JPY", opening="0", debit="0", credit="0", closing="0")
+    check(core, sample, {**expected, "rows": [*expected["rows"], extra_row]}, valid=False)
+
+
+def verify_input_validation(core, sample, expected):
+    for value in ("01", "+1", "-0", "1.0", "1e2", 1):
+        invalid = copy.deepcopy(sample)
+        invalid["entries"][0]["postings"][0]["amount"] = value
+        reject(core.request("calculate", invalid), "AMOUNT" if isinstance(value, str) else None)
+
+    for field, item, code in (
+        ("entries", sample["entries"][0], "DUPLICATE_ENTRY_ID"),
+        ("units", dict(id="JPY", scale=2), "UNIT_DEFINITIONS"),
+        ("opening", sample["opening"][0], "DUPLICATE_OPENING_KEY"),
+    ):
+        invalid = {**sample, field: [*sample[field], item]}
+        reject(core.request("calculate", invalid), code)
+
+    invalid = copy.deepcopy(sample)
+    posting = invalid["entries"][0]["postings"][0]
+    posting["unit"] = "UNKNOWN"
+    reject(core.request("calculate", invalid), "UNKNOWN_UNIT")
+    posting["unit"] = "USD"
+    reject(core.request("calculate", invalid), "UNBALANCED_ENTRY")
+    reject(core.request("check", invalid, expected), "UNBALANCED_ENTRY")
+
+
+def verify_request_limits(core, sample):
+    # Reference amounts must also fit the wire representation used for input and checking.
+    huge = "9" * 1023
+    bounded = dict(units=[dict(id="TOK", scale=6)], opening=[], entries=[
+        dict(id=f"large-{n}", postings=[
+            dict(account="a", unit="TOK", amount=huge),
+            dict(account="b", unit="TOK", amount="-" + huge),
+        ]) for n in range(11)
+    ])
+    reject(core.request("calculate", bounded), "LIMIT_RESULT")
+    reject(core.request("check", bounded, dict(rows=[], carryForward=[])), "LIMIT_RESULT")
+
+    # Together the original input and full result exceed the smaller calculate envelope.
+    limit = 16 * 1024 * 1024
+    amount = "9" * 1021
+    opening = [
+        dict(account=f"account-{n:04d}", unit="USD", amount=amount if n % 2 else "-" + amount)
+        for n in range(4100)
+    ]
+    large = dict(units=[dict(id="USD", scale=2)], opening=opening, entries=[])
+    result = calculate(core, large)
+    assert len(result["rows"]) == len(opening)
+    assert len(json.dumps(dict(input=large, result=result), separators=(",", ":")).encode()) > limit
+    check(core, large, result, valid=True)
+
+    payload = json.dumps(dict(protocolVersion=1, operation="calculate", input=sample))
+    response = core.submit(payload.ljust(limit + 1))
+    assert response["ok"] is False and response["error"] == "LIMIT: calculate request exceeds 16 MiB", response
+
+
+def by_key(records):
+    return sorted(records, key=lambda record: (record["account"], record["unit"]))
+
+
+def verify_generated_books(core):
+    rng = random.Random(20261114)
+    for _ in range(40):
+        data = dict(units=[dict(id="JPY", scale=0), dict(id="USD", scale=2)], opening=[], entries=[])
+        for n in range(rng.randrange(1, 12)):
+            unit = rng.choice(["JPY", "USD"])
+            amount = rng.randrange(0, 10**60)
+            postings = [
+                dict(account=rng.choice(["cash", "bank", "expense"]), unit=unit, amount=str(amount)),
+                dict(account=rng.choice(["capital", "sales", "cash"]), unit=unit, amount=str(-amount)),
+            ]
+            data["entries"].append(dict(id=f"entry-{n}", postings=postings))
+
+        expected = oracle(data)
+        check(core, data, expected, valid=True)
+        actual = calculate(core, data)
+        assert by_key(actual["rows"]) == by_key(expected["rows"]), data
+
+        # An empty next period preserves the carried balances.
+        next_period = dict(units=data["units"], opening=actual["carryForward"], entries=[])
+        following = calculate(core, next_period)
+        assert by_key(following["carryForward"]) == by_key(actual["carryForward"]), data
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--binary", default=DEFAULT_BINARY)
+    core = CoreProcess(parser.parse_args().binary)
+    sample = json.loads((ROOT / "examples/calculate.json").read_text())["input"]
+    expected = oracle(sample)
+
+    verify_result_comparison(core, sample, expected)
+    verify_input_validation(core, sample, expected)
+    verify_request_limits(core, sample)
+    verify_generated_books(core)
+    print(f"Protocol tests passed: {core.calls} Core calls, independent multi-unit oracle, "
+          "40 generated books, round-trip limits and mutations.")
+
+
+if __name__ == "__main__":
+    main()
