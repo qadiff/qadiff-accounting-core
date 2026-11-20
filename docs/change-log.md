@@ -1,0 +1,15 @@
+# Change log
+
+## 0.1.0 working tree — 2026-11-20
+
+- Separate request byte limits for `calculate` and `check` and bound the native input reader.
+- Align exact JSON numeric values and end-of-string checks with the v1 schema.
+- Reuse one reference result per request and cover a calculation/check round trip over the former request limit.
+
+## 0.1.0 working tree — 2026-11-14
+
+- Initialized a standalone local Git repository; no commits, remote or releases yet.
+- Added exact unit-separated reference calculation and a result checker that compares full rows/carry, including multiplicity.
+- Added arithmetic, reversal and checker theorems, proof-axiom audit, executable protocol and meaningful differential/mutation tests.
+- Added an explicit guarantee table, trust boundary, policy hook boundary and versioned input schema.
+- Added English canonical docs and a Japanese entry guide, with architecture, sequence and extension diagrams.

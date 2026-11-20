@@ -1,0 +1,26 @@
+name: Core proofs and executable contract
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
+        with:
+          auto-config: false
+          build: true
+          leanchecker: false
+      - run: lake exe core-tests
+      - run: python3 scripts/check_proofs.py
+      - run: lake env leanchecker --fresh AccountingCore
+      - run: python3 tests/test_protocol.py
+      - name: Validate the versioned JSON contract
+        run: |
+          python3 -m venv .schema-venv
+          .schema-venv/bin/pip install -r requirements-dev.txt
+          .schema-venv/bin/python tests/test_schema.py

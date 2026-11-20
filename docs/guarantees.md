@@ -1,0 +1,34 @@
+# Guarantees and evidence
+
+Status labels are deliberately separate: **proved** means a named Lean theorem was checked; **tested** means executable cases passed; **proposed** means not implemented. No item certifies an entire accounting application.
+
+| ID | Exact scope | Evidence in 0.1.0 | Boundary |
+|---|---|---|---|
+| G01 | Monetary arithmetic uses exact signed integer minor units | `Int` model; tested beyond Int64 in Python/C# | Protocol length/scale limits apply; no FX or rounding |
+| G02 | A unit has one explicit scale; unknown/duplicate units are rejected; units cannot offset each other | Executable input validation, schema boundary cases and rejection tests | Unit names/scale choices come from the caller |
+| G03 | Balanced opening and individually balanced entries remain balanced in each unit | **Proved** `journal_balance`, `opening_plus_journal_balance`; tested admission gate | The theorem assumes balance; JSON validation is tested, not proved |
+| G04 | Each row obeys closing = opening + debit - credit; turnover sides are nonnegative | **Proved** `net_eq_debits_sub_credits`, `row_closing_equation`, `debits_nonnegative`, `credits_nonnegative` | Does not choose the correct accounts |
+| G05 | Aggregating two posting lists equals summing their balances at each key | **Proved** `net_append` | Period inclusion is selected externally |
+| G06 | Carry-forward is exactly the nonzero reference closing balances; a subsequent empty period retains monetary balances | Reference-list definition, checker exactness; generated-book carry tests | No persistent period lock or year-end classification |
+| G07 | Full reversal cancels every account/unit and reversing twice restores the list | **Proved** `reversal_cancels_per_account`, `reversal_involution` | Authorization, ids and correction timing belong to the app |
+| G08 | Duplicated entry ids/opening keys in one snapshot are rejected | Executable validation; mutation tests | Does not provide durable request idempotency |
+| G09 | Pure checker accepts iff result matches the full reference rows/carry, irrespective of ordering | **Proved** `checker_sound`, `checker_complete`; native round-trip and missing/extra/duplicate/compensating-error tests | The wire checker validates the request and applies its size limits first; C# source correctness is outside the theorem |
+| G10 | `calculate` realizes the declared reference lists | **Proved** `calculate_correct` | This is definitional; the substantive arithmetic properties are G03–G07 |
+| G11 | A Tools policy proposal passes the full Core admission gate; the before-image is retained | Tools C# integration tests | Hook code/GAAP judgment and persistence are outside the proof boundary |
+
+The public theorem assumptions are printed by [Audit.lean](../Audit.lean) and checked by [check_proofs.py](../scripts/check_proofs.py). The allow-list contains only Lean's standard `propext`, `Classical.choice`, and `Quot.sound`. No incomplete-proof axioms or added accounting axioms are allowed.
+
+## Proposed follow-up guarantees
+
+| ID | Proposal | Acceptance needed before claiming it |
+|---|---|---|
+| P01 | Generic closing transfer: clear an explicit caller-selected account set into explicit targets per unit; preserve every other key | Executable API, proof of support/zeroing/balance, protocol and adversarial tests |
+| P02 | Exact rational rate application with explicit rounding policy | Sign symmetry, error bound and total-preserving remainder allocation proofs; no regional tax assumptions |
+| P03 | Optimized indexed implementation refines the same reference meaning | Refinement proof plus large-book measurements; checker remains reference-based |
+| P04 | Fixed, externally consumable releases | Published source revision, artifact digests, provenance and platform-specific tests |
+
+P01 does not prescribe whether revenue/expense should close monthly or annually. P02 does not prescribe Japan's invoice rounding unit. Those decisions remain policy inputs.
+
+## Evidence record
+
+The current executed results and their limits are recorded in [validation.md](validation.md). CI files describe checks to run after repository publication; no hosted CI badge, third-party audit or published release is claimed.

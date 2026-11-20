@@ -1,0 +1,19 @@
+# Scope and decisions
+
+## 2026-11-20 Protocol bounds and checking
+
+- Keep the 16 MiB limit for `calculate` requests and allow 256 MiB for `check` requests so the source and full candidate fit in a compact envelope. Both operations keep the same snapshot, identifier and amount bounds.
+- Use exact whole JSON numbers for protocol version and unit scale. Require canonical integer strings for amounts and explicitly define the ASCII whitespace excluded at identifier edges.
+- Reuse the computed reference for wire amount validation, result serialization or checking. The proof scope remains the pure result comparison; executable tests cover the schema and transport boundaries.
+
+## 2026-11-14: independent Core and Tools
+
+- Create three local repositories under one parent workspace. Core has no dependency on Sales or Tools. No remote repository/publication is performed yet.
+- Core owns jurisdiction-neutral arithmetic, reference computation, result checking, proofs and the wire contract. Tools owns CLI/.NET adapters, policy integration and future accounting applications.
+- Choose explicit unit definitions and arbitrary-precision signed integer minor units. Support opaque world currency/unit/account identifiers without a built-in national chart.
+- Use a local JSON process boundary first. This exercises actual distribution without committing to Lean's evolving C ABI. Native/in-process bindings remain optional future transports.
+- Use reference recomputation for result checking and document the shared reference meaning. Do not market it as an independently implemented second algorithm.
+- Keep policy hooks outside Core; validate complete proposals. Preserve before/proposed images in the Tools API. Application posting/audit/authorization remain application responsibilities.
+- Pin Lean 4.35.0 and start without Mathlib or third-party Lean packages. Initial Tools target is .NET 10 with no external NuGet dependencies.
+- Apache-2.0 is the intended reusable-source license. Public release still requires the source revision, release artifacts and provenance to be concretely prepared.
+- Do not add Japanese tax/recognition logic or a full accounting app to the first arithmetic release. Future common closing/rounding features have separate proposed guarantees.

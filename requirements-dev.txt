@@ -1,0 +1,2 @@
+# Optional schema-conformance tooling; not part of the Lean/runtime dependencies.
+jsonschema==4.26.0

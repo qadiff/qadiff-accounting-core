@@ -1,0 +1,24 @@
+# Executed validation
+
+Date: 2026-11-20 (Asia/Tokyo). Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
+
+| Check | Observed result |
+|---|---|
+| `lake build` | Passed: library, public proofs/axiom output, native JSON executable and example-test executable |
+| `lake exe core-tests` | Passed: exact totals, reference acceptance, missing/duplicate rows, carry omissions, permutation, reversal and unit separation |
+| `python3 scripts/check_proofs.py` | Passed: 12 public theorem assumptions inspected; only standard Lean axioms |
+| `lake env leanchecker --fresh AccountingCore` | Passed: replayed the imported/declared Core proof environment into a fresh kernel environment; this is **not** a separate external prover implementation |
+| `python3 tests/test_protocol.py` | Passed: 148 native Core calls, 40 generated multi-unit books compared with an independent Python integer implementation, output mutations, carry-forward and rejection cases. A 4,100-account result could be checked in a request larger than 16 MiB; `calculate` still rejected a request above its limit. |
+| `python3 tests/test_schema.py` | Draft 2020-12 schema validated with jsonschema 4.26.0. Three executable examples and 11 boundary cases agreed between the schema and the native executable. |
+| .NET consumer | C# independently computed results accepted; altered/duplicated/missing results and an invalid policy proposal rejected; see Tools' validation record |
+| Native linkage inspection | macOS binary linked only to system `libc++`/`libSystem`; no Lean dylib path required by this built artifact |
+
+The test seed is fixed in the protocol test. All examples use synthetic data. Native outputs are produced by the same executable invoked by C# and the CLI.
+
+## Not established by these checks
+
+- No Linux/Windows executable has been built or run locally. The proposed hosted CI matrix has not run.
+- No hosted CI, signed release, source attestation, registry package, external audit or external adopter is claimed.
+- No universal theorem about the C# implementation or JSON/parser-schema correspondence is claimed.
+- No database/API/E2E, posting concurrency, production recovery, jurisdictional compliance, source completeness or throughput verification is performed by this project.
+- Generic closing-transfer and rounding-allocation extensions remain proposals in the guarantee table.

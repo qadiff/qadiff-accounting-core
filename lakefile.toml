@@ -1,0 +1,20 @@
+name = "qadiff-accounting-core"
+version = "0.1.0"
+defaultTargets = ["AccountingCore", "accounting-core", "core-tests", "Audit"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "AccountingCore"
+
+[[lean_lib]]
+name = "Audit"
+
+[[lean_exe]]
+name = "accounting-core"
+root = "Main"
+
+[[lean_exe]]
+name = "core-tests"
+root = "Tests"

@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""Check the axioms of public guarantee theorems using the actual Lean output."""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+result = subprocess.run(["lake", "env", "lean", "Audit.lean"], cwd=root, capture_output=True, text=True, check=True)
+allowed = {"propext", "Classical.choice", "Quot.sound"}
+audited = set()
+for line in result.stdout.splitlines():
+    match = re.search(r"'AccountingCore\.([^']+)' (depends on axioms: \[(.*?)\]|does not depend on any axioms)", line)
+    if not match:
+        continue
+    audited.add(match[1])
+    axioms = set(filter(None, (s.strip() for s in (match[3] or "").split(","))))
+    if not axioms <= allowed:
+        sys.exit(f"Unapproved axioms for {match[1]}: {sorted(axioms - allowed)}")
+expected = set(re.findall(r"#print axioms AccountingCore\.(\w+)", (root / "Audit.lean").read_text()))
+if audited != expected or not audited:
+    sys.exit(f"Missing axiom audit: expected={sorted(expected)}, observed={sorted(audited)}")
+print(f"Axiom audit passed for {len(audited)} theorems; only standard Lean axioms are used.")

@@ -1,0 +1,58 @@
+# Qadiff Accounting Core
+
+Jurisdiction-neutral accounting arithmetic in Lean 4, with an executable reference implementation, a result checker, and machine-checked properties. **Prototype 0.1.0; not a released or audited accounting product.**
+
+[日本語ガイド](docs/README.ja.md) · [Specification](docs/SPEC.md) · [Guarantees and evidence](docs/guarantees.md) · [Architecture](docs/architecture.md) · [Policy hooks](docs/hooks.md) · [Release plan](docs/releasing.md)
+
+Two consumption modes share one versioned contract:
+
+1. Send an opening book and journal to `calculate`, and use the Lean result.
+2. Calculate elsewhere (C#, Python, etc.), then send the **same input snapshot** and the candidate result to `check`.
+
+```mermaid
+flowchart LR
+  A[External app] -->|input| I[Lean calculate]
+  I --> R[Account rows + carry-forward]
+  B[External implementation] -->|candidate result + same input| V[Lean check]
+  V --> O[valid / mismatch details]
+  S[Explicit reference meaning] --> I
+  S --> V
+  S --> P[Lean proofs]
+```
+
+## Initial scope
+
+Exact signed integer minor units, explicit unit scales, per-unit double-entry validation, per-account opening/debit/credit/closing rows, carry-forward, reversal algebra, and complete reference-result comparison. Identifiers are opaque strings: no prescribed chart of accounts or currency list.
+
+This library does not decide recognition, valuation, impairment, provisions, tax, FX rates, account classification, or period selection. Balance does not establish compliance. It does not own a database or concurrency controls.
+
+## Build and use
+
+Install the toolchain from `lean-toolchain` using your normal Lean setup, then:
+
+```sh
+lake build
+.lake/build/bin/accounting-core < examples/calculate.json
+lake exe core-tests
+python3 scripts/check_proofs.py
+python3 tests/test_protocol.py
+```
+
+The optional schema-conformance check uses `jsonschema` from `requirements-dev.txt`:
+`python3 tests/test_schema.py` in an environment with those development requirements installed.
+
+One invocation reads one JSON request from stdin and writes one JSON response to stdout. The native executable needs its platform's normal runtime libraries; consumers do not invoke the theorem prover on every calculation. C ABI bindings are a possible later transport, not part of 0.1.0.
+
+See [protocol schema](contracts/v1.schema.json) and [protocol details](docs/SPEC.md). C# adapters and application examples are maintained separately in `qadiff-accounting-tools`; this repository builds without that sibling.
+
+[check.json](examples/check.json) is a matching result. [check-wrong.json](examples/check-wrong.json) changes debit/credit and closing/carry coherently so the candidate still balances and its row formulas still hold; `check` rejects it because it disagrees with the source journal.
+
+## Verification claims
+
+Arithmetic theorems are in [Proofs.lean](AccountingCore/Proofs.lean). [Audit.lean](Audit.lean) prints the transitive axioms of the public guarantee theorems. CI rejects proof warnings and an audit dependency outside Lean's standard `propext`, `Classical.choice`, and `Quot.sound` axioms.
+
+The checker recomputes the reference meaning. It is **not a second independently authored accounting algorithm**. Passing it establishes agreement for the supplied snapshot; it is not a universal proof of an arbitrary C# program. The [guarantee table](docs/guarantees.md) distinguishes proofs, executable checks and unimplemented proposals.
+
+## Independence and licensing
+
+Core contains no sales-tool source, secrets, telemetry or remote service dependency. It is intended for independent reuse under Apache-2.0. Source publication, signed releases, external reviews and registry publication have not yet happened; see the [release plan](docs/releasing.md).

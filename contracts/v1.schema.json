@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:qadiff:accounting-core:request:1",
+  "title": "Accounting Core protocol v1 request",
+  "oneOf": [
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocolVersion", "operation", "input"],
+      "properties": {
+        "protocolVersion": { "const": 1 }, "operation": { "const": "calculate" },
+        "input": { "$ref": "#/$defs/input" }
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocolVersion", "operation", "input", "result"],
+      "properties": {
+        "protocolVersion": { "const": 1 }, "operation": { "const": "check" },
+        "input": { "$ref": "#/$defs/input" }, "result": { "$ref": "#/$defs/result" }
+      }
+    }
+  ],
+  "$defs": {
+    "identifier": {
+      "type": "string", "minLength": 1, "maxLength": 128,
+      "pattern": "^[^\\u0009-\\u000d ](?:[\\s\\S]*[^\\u0009-\\u000d ])?(?![\\s\\S])"
+    },
+    "amount": { "type": "string", "maxLength": 1024, "pattern": "^(0|-?[1-9][0-9]*)(?![\\s\\S])" },
+    "unit": {
+      "type": "object", "additionalProperties": false, "required": ["id", "scale"],
+      "properties": { "id": { "$ref": "#/$defs/identifier" }, "scale": { "type": "integer", "minimum": 0, "maximum": 18 } }
+    },
+    "posting": {
+      "type": "object", "additionalProperties": false, "required": ["account", "unit", "amount"],
+      "properties": {
+        "account": { "$ref": "#/$defs/identifier" }, "unit": { "$ref": "#/$defs/identifier" },
+        "amount": { "$ref": "#/$defs/amount" }
+      }
+    },
+    "entry": {
+      "type": "object", "additionalProperties": false, "required": ["id", "postings"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "postings": { "type": "array", "minItems": 1, "maxItems": 20000, "items": { "$ref": "#/$defs/posting" } }
+      }
+    },
+    "input": {
+      "type": "object", "additionalProperties": false, "required": ["units", "opening", "entries"],
+      "properties": {
+        "units": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "$ref": "#/$defs/unit" } },
+        "opening": { "type": "array", "maxItems": 20000, "items": { "$ref": "#/$defs/posting" } },
+        "entries": { "type": "array", "maxItems": 1000, "items": { "$ref": "#/$defs/entry" } }
+      },
+      "$comment": "Core additionally checks unique unit ids, entry ids and opening keys, registered units, total posting limit, per-unit opening/entry balance, and the aggregate result's amount bounds."
+    },
+    "row": {
+      "type": "object", "additionalProperties": false,
+      "required": ["account", "unit", "opening", "debit", "credit", "closing"],
+      "properties": {
+        "account": { "$ref": "#/$defs/identifier" }, "unit": { "$ref": "#/$defs/identifier" },
+        "opening": { "$ref": "#/$defs/amount" }, "debit": { "$ref": "#/$defs/amount" },
+        "credit": { "$ref": "#/$defs/amount" }, "closing": { "$ref": "#/$defs/amount" }
+      }
+    },
+    "result": {
+      "type": "object", "additionalProperties": false, "required": ["rows", "carryForward"],
+      "properties": {
+        "rows": { "type": "array", "maxItems": 20000, "items": { "$ref": "#/$defs/row" } },
+        "carryForward": { "type": "array", "maxItems": 20000, "items": { "$ref": "#/$defs/posting" } }
+      }
+    }
+  }
+}

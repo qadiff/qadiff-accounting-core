@@ -1,0 +1,5 @@
+Qadiff Accounting Core
+Copyright 2026 Qadiff contributors
+
+This project contains original accounting model and protocol code. Lean and its
+standard libraries are separate dependencies distributed under their own notices.

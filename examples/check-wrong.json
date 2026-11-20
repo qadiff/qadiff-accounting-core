@@ -1,0 +1,131 @@
+{
+  "protocolVersion": 1,
+  "operation": "check",
+  "input": {
+    "units": [
+      {
+        "id": "JPY",
+        "scale": 0
+      },
+      {
+        "id": "USD",
+        "scale": 2
+      }
+    ],
+    "opening": [
+      {
+        "account": "cash",
+        "unit": "JPY",
+        "amount": "100"
+      },
+      {
+        "account": "capital",
+        "unit": "JPY",
+        "amount": "-100"
+      }
+    ],
+    "entries": [
+      {
+        "id": "sale-1",
+        "postings": [
+          {
+            "account": "cash",
+            "unit": "JPY",
+            "amount": "30"
+          },
+          {
+            "account": "sales",
+            "unit": "JPY",
+            "amount": "-30"
+          }
+        ]
+      },
+      {
+        "id": "sale-2",
+        "postings": [
+          {
+            "account": "cash",
+            "unit": "USD",
+            "amount": "125"
+          },
+          {
+            "account": "sales",
+            "unit": "USD",
+            "amount": "-125"
+          }
+        ]
+      }
+    ]
+  },
+  "result": {
+    "carryForward": [
+      {
+        "account": "cash",
+        "amount": "131",
+        "unit": "JPY"
+      },
+      {
+        "account": "capital",
+        "amount": "-100",
+        "unit": "JPY"
+      },
+      {
+        "account": "sales",
+        "amount": "-31",
+        "unit": "JPY"
+      },
+      {
+        "account": "cash",
+        "amount": "125",
+        "unit": "USD"
+      },
+      {
+        "account": "sales",
+        "amount": "-125",
+        "unit": "USD"
+      }
+    ],
+    "rows": [
+      {
+        "account": "cash",
+        "closing": "131",
+        "credit": "0",
+        "debit": "31",
+        "opening": "100",
+        "unit": "JPY"
+      },
+      {
+        "account": "capital",
+        "closing": "-100",
+        "credit": "0",
+        "debit": "0",
+        "opening": "-100",
+        "unit": "JPY"
+      },
+      {
+        "account": "sales",
+        "closing": "-31",
+        "credit": "31",
+        "debit": "0",
+        "opening": "0",
+        "unit": "JPY"
+      },
+      {
+        "account": "cash",
+        "closing": "125",
+        "credit": "0",
+        "debit": "125",
+        "opening": "0",
+        "unit": "USD"
+      },
+      {
+        "account": "sales",
+        "closing": "-125",
+        "credit": "125",
+        "debit": "0",
+        "opening": "0",
+        "unit": "USD"
+      }
+    ]
+  }
+}
