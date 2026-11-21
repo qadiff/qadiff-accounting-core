@@ -1,0 +1,64 @@
+import AccountingCore.Model
+import Lean.Data.Json
+
+namespace AccountingCore.Protocol
+open Lean
+
+def ensure (condition : Bool) (message : String) : Except String Unit :=
+  if condition then pure () else throw message
+
+def fields (j : Json) (names : List String) : Except String Unit := do
+  let obj ← j.getObj?
+  let keys := obj.toList.map Prod.fst
+  ensure (keys.length == names.length && keys.all names.contains)
+    "FIELDS: missing or unknown object property"
+
+private def asciiWhitespace (c : Char) : Bool :=
+  c == ' ' || ('\t' ≤ c && c ≤ '\r')
+
+def identifier (j : Json) : Except String String := do
+  let s ← j.getStr?
+  ensure (!s.isEmpty && s.length ≤ 128 && !asciiWhitespace s.front && !asciiWhitespace s.back)
+    "IDENTIFIER: expected 1..128 characters without surrounding ASCII whitespace"
+  pure s
+
+def naturalUpTo (j : Json) (maximum : Nat) (message : String) : Except String Nat := do
+  let number ← j.getNum?.mapError (fun _ => message)
+  if number.exponent == 0 then
+    ensure (0 ≤ number.mantissa && number.mantissa ≤ (maximum : Int)) message
+    return number.mantissa.toNat
+  let (sign, significand, magnitude) := number.normalize
+  if sign == 0 then return 0
+  -- Bound the exponent before raising 10 to any power.
+  ensure (sign == 1 && significand ≤ maximum && magnitude ≤ ((toString maximum).length : Int)) message
+  let digits := (toString significand).length
+  ensure ((digits : Int) ≤ magnitude) message
+  let value := significand * 10 ^ (magnitude.toNat - digits)
+  ensure (value ≤ maximum) message
+  return value
+
+def maxAmountLength : Nat := 1024
+
+def amount (j : Json) : Except String Int := do
+  let s ← j.getStr?
+  ensure (s.length ≤ maxAmountLength) "AMOUNT: exceeds 1024 characters"
+  let some n := s.toInt? | throw "AMOUNT: expected integer string"
+  ensure (toString n == s) "AMOUNT: expected canonical integer string"
+  pure n
+
+def list (j : Json) (limit : Nat) (parse : Json → Except String α) : Except String (List α) := do
+  let xs ← j.getArr?
+  ensure (xs.size ≤ limit) "LIMIT: array exceeds protocol limit"
+  xs.toList.mapM parse
+
+def parseKey (j : Json) : Except String Key := do
+  return ⟨← identifier (← j.getObjVal? "account"), ← identifier (← j.getObjVal? "unit")⟩
+
+def readField (j : Json) (name : String) (parse : Json → Except String α) : Except String α :=
+  j.getObjVal? name >>= parse
+
+def amountJson (n : Int) : Json := toJson (toString n)
+
+def amountFits (n : Int) : Bool := (toString n).length ≤ maxAmountLength
+
+end AccountingCore.Protocol

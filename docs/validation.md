@@ -1,6 +1,19 @@
 # Executed validation
 
-Date: 2026-11-20 (Asia/Tokyo). Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
+Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
+
+## 2026-11-21 · Linked statements
+
+| Check | Observed result |
+|---|---|
+| `lake build` and `lake exe core-tests` | Passed with the existing ledger and new statement modules. |
+| Proof audit and fresh kernel replay | `python3 scripts/check_proofs.py` passed for 18 public theorems. `lake env leanchecker --fresh AccountingCore` passed. |
+| `python3 tests/test_statements.py` | 114 native calls passed. Independently calculated totals for multiple units, splits and transfers, an empty unit, accruals, depreciation and the next period. Rejected invalid inputs and detected changes to lines, totals and statement links. |
+| `python3 tests/test_protocol.py` | All 148 existing ledger protocol calls passed. |
+| `python3 tests/test_schema.py` | Five executable example requests and 11 boundary cases passed, including calculating and checking a statement result against the v1 schema. |
+| Tools integration | The Python CLI and typed C# SDK both calculated and checked statements against the native Core. The SDK's protocol regression and its original ledger demo also passed. |
+
+## 2026-11-20 · Ledger and protocol refactoring
 
 | Check | Observed result |
 |---|---|

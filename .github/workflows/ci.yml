@@ -19,6 +19,7 @@ jobs:
       - run: python3 scripts/check_proofs.py
       - run: lake env leanchecker --fresh AccountingCore
       - run: python3 tests/test_protocol.py
+      - run: python3 tests/test_statements.py
       - name: Validate the versioned JSON contract
         run: |
           python3 -m venv .schema-venv

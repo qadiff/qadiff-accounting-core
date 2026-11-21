@@ -44,6 +44,22 @@ sequenceDiagram
 
 The checker is a verified reference-result predicate, not an algorithmically independent second engine. It is especially useful as an oracle in property-based and differential testing. Repeating agreement on test cases is not a source-code equivalence proof.
 
+## Linked statements
+
+`calculateStatements` projects the same trial balance as `calculate`, along with the caller's account and cash activity classifications. `checkStatements` recomputes this projection before comparing all lines and totals.
+
+```mermaid
+flowchart LR
+  I[Opening balances and period journal] --> T[Validated trial balance]
+  A[Caller account classes] --> T
+  T --> PL[P&L]
+  T --> BS[Balance sheet]
+  PL -->|Period net income| BS
+  I --> CF[Cash flow summary]
+  C[Caller cash posting allocations] --> CF
+  BS <-->|Closing cash reconciles| CF
+```
+
 ## Proof and execution boundary
 
 ```mermaid

@@ -12,3 +12,9 @@ import AccountingCore
 #print axioms AccountingCore.calculate_correct
 #print axioms AccountingCore.checker_sound
 #print axioms AccountingCore.checker_complete
+#print axioms AccountingCore.statement_balance_sheet_residual
+#print axioms AccountingCore.statement_profit_links_to_equity
+#print axioms AccountingCore.statement_cash_links_to_balance_sheet
+#print axioms AccountingCore.statement_cash_flow_reconciles
+#print axioms AccountingCore.statements_checker_sound
+#print axioms AccountingCore.statements_checker_complete

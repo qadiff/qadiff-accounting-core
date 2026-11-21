@@ -18,6 +18,23 @@
         "protocolVersion": { "const": 1 }, "operation": { "const": "check" },
         "input": { "$ref": "#/$defs/input" }, "result": { "$ref": "#/$defs/result" }
       }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocolVersion", "operation", "input", "reporting"],
+      "properties": {
+        "protocolVersion": { "const": 1 }, "operation": { "const": "calculateStatements" },
+        "input": { "$ref": "#/$defs/input" }, "reporting": { "$ref": "#/$defs/reporting" }
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocolVersion", "operation", "input", "reporting", "result"],
+      "properties": {
+        "protocolVersion": { "const": 1 }, "operation": { "const": "checkStatements" },
+        "input": { "$ref": "#/$defs/input" }, "reporting": { "$ref": "#/$defs/reporting" },
+        "result": { "$ref": "#/$defs/statementResult" }
+      }
     }
   ],
   "$defs": {
@@ -68,6 +85,94 @@
         "rows": { "type": "array", "maxItems": 20000, "items": { "$ref": "#/$defs/row" } },
         "carryForward": { "type": "array", "maxItems": 20000, "items": { "$ref": "#/$defs/posting" } }
       }
+    },
+    "reportingAccount": {
+      "type": "object", "additionalProperties": false, "required": ["account", "kind"],
+      "properties": {
+        "account": { "$ref": "#/$defs/identifier" },
+        "kind": { "enum": ["cash", "asset", "liability", "equity", "revenue", "expense"] }
+      }
+    },
+    "cashAllocationPart": {
+      "type": "object", "additionalProperties": false, "required": ["activity", "amount"],
+      "properties": {
+        "activity": { "enum": ["operating", "investing", "financing", "transfer"] },
+        "amount": { "$ref": "#/$defs/amount" }
+      }
+    },
+    "cashAllocation": {
+      "type": "object", "additionalProperties": false, "required": ["entryId", "postingIndex", "parts"],
+      "properties": {
+        "entryId": { "$ref": "#/$defs/identifier" },
+        "postingIndex": { "type": "integer", "minimum": 0, "maximum": 19999 },
+        "parts": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "$ref": "#/$defs/cashAllocationPart" } }
+      }
+    },
+    "reporting": {
+      "type": "object", "additionalProperties": false, "required": ["accounts", "cashAllocations"],
+      "properties": {
+        "accounts": { "type": "array", "maxItems": 20000, "items": { "$ref": "#/$defs/reportingAccount" } },
+        "cashAllocations": { "type": "array", "maxItems": 20000, "items": { "$ref": "#/$defs/cashAllocation" } }
+      },
+      "$comment": "Core checks complete and unique account classification, one exact signed allocation per nonzero cash posting, unique activities per allocation, and net-zero transfers within each entry and unit."
+    },
+    "statementLine": {
+      "type": "object", "additionalProperties": false, "required": ["account", "amount"],
+      "properties": {
+        "account": { "$ref": "#/$defs/identifier" }, "amount": { "$ref": "#/$defs/amount" }
+      }
+    },
+    "statementSection": {
+      "type": "object", "additionalProperties": false, "required": ["lines", "total"],
+      "properties": {
+        "lines": { "type": "array", "maxItems": 20000, "items": { "$ref": "#/$defs/statementLine" } },
+        "total": { "$ref": "#/$defs/amount" }
+      }
+    },
+    "profitAndLoss": {
+      "type": "object", "additionalProperties": false, "required": ["revenue", "expenses", "netIncome"],
+      "properties": {
+        "revenue": { "$ref": "#/$defs/statementSection" },
+        "expenses": { "$ref": "#/$defs/statementSection" },
+        "netIncome": { "$ref": "#/$defs/amount" }
+      }
+    },
+    "balanceSheet": {
+      "type": "object", "additionalProperties": false,
+      "required": ["assets", "liabilities", "equity", "openingUnclosedIncome", "periodNetIncome", "totalEquity", "cashAndEquivalents"],
+      "properties": {
+        "assets": { "$ref": "#/$defs/statementSection" },
+        "liabilities": { "$ref": "#/$defs/statementSection" },
+        "equity": { "$ref": "#/$defs/statementSection" },
+        "openingUnclosedIncome": { "$ref": "#/$defs/amount" }, "periodNetIncome": { "$ref": "#/$defs/amount" },
+        "totalEquity": { "$ref": "#/$defs/amount" }, "cashAndEquivalents": { "$ref": "#/$defs/amount" }
+      }
+    },
+    "cashFlow": {
+      "type": "object", "additionalProperties": false,
+      "required": ["openingCash", "operating", "investing", "financing", "netChange", "closingCash"],
+      "properties": {
+        "openingCash": { "$ref": "#/$defs/amount" }, "closingCash": { "$ref": "#/$defs/amount" },
+        "operating": { "$ref": "#/$defs/amount" }, "investing": { "$ref": "#/$defs/amount" },
+        "financing": { "$ref": "#/$defs/amount" }, "netChange": { "$ref": "#/$defs/amount" }
+      }
+    },
+    "unitStatement": {
+      "type": "object", "additionalProperties": false,
+      "required": ["unit", "profitAndLoss", "balanceSheet", "cashFlow"],
+      "properties": {
+        "unit": { "$ref": "#/$defs/identifier" },
+        "profitAndLoss": { "$ref": "#/$defs/profitAndLoss" },
+        "balanceSheet": { "$ref": "#/$defs/balanceSheet" },
+        "cashFlow": { "$ref": "#/$defs/cashFlow" }
+      }
+    },
+    "statementResult": {
+      "type": "object", "additionalProperties": false, "required": ["statements"],
+      "properties": {
+        "statements": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/unitStatement" } }
+      },
+      "$comment": "Core limits the combined section lines across all units to 20000 and compares the complete reference result including multiplicity."
     }
   }
 }

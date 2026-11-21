@@ -9,13 +9,20 @@ from core_process import CoreProcess, ROOT
 
 
 def verify_examples(core, validator):
-    for name, valid in (("calculate", None), ("check", True), ("check-wrong", False)):
+    for name, valid in (("calculate", None), ("check", True), ("check-wrong", False),
+                        ("calculate-statements", None)):
         raw = (ROOT / f"examples/{name}.json").read_text(encoding="utf-8")
-        validator.validate(json.loads(raw))
+        request = json.loads(raw)
+        validator.validate(request)
         response = core.submit(raw)
         assert response["ok"] is True, (name, response)
         if valid is not None:
             assert response["valid"] is valid, (name, response)
+        if request["operation"] == "calculateStatements":
+            candidate = dict(request, operation="checkStatements", result=response["result"])
+            validator.validate(candidate)
+            verdict = core.submit(json.dumps(candidate))
+            assert verdict["ok"] is True and verdict["valid"] is True, verdict
 
 
 def verify_boundaries(core, validator):

@@ -1,5 +1,11 @@
 # Scope and decisions
 
+## 2026-11-21 Linked financial statements
+
+- Introduce `calculateStatements` and `checkStatements` as additive v1 operations that reuse validated ledger rows. Require caller-defined account classes and cash allocations so Core can generate each declared unit's three statements from one snapshot.
+- Carry opening unclosed earnings and current period profit into reported equity. Applications supply a snapshot before that period's income transfers and retain responsibility for posting those transfers.
+- Reconcile period cash from the ledger to the three signed activity totals. Allow split cash postings and omit internal transfers only after they cancel within an entry and unit. Keep currency translation and presentation policy with the application.
+
 ## 2026-11-20 Reference calculation and test organization
 
 - Share journal preparation between key discovery and row construction. Keep exact per-key arithmetic, result ordering and the existing proof statements.

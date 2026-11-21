@@ -1,5 +1,11 @@
 # Change log
 
+## Linked financial statements — 2026-11-21
+
+- Generate account-level P&L and balance sheet sections and a cash activity summary from the same validated snapshot. Link period income to equity and closing cash to the balance sheet.
+- Add complete statement comparison, cash allocation and transfer validation, and Lean proofs of the statement relationships.
+- Add a versioned request schema, executable multi-unit example and regression cases for allocation, accruals, adjustments, rollover and mismatched results.
+
 ## Refactoring — 2026-11-20
 
 - Reuse the flattened journal across report rows and compute each opening balance once per row.

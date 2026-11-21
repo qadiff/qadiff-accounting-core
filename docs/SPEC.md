@@ -10,7 +10,7 @@ Each unit id has exactly one definition in the snapshot. Every posting refers to
 
 All amounts are signed Lean `Int` values, serialized as canonical base-10 **strings**. Positive is debit; negative is credit; zero is allowed. Strings avoid JavaScript/JSON-number precision loss and locale-dependent decimal parsing. No floats or rounding occur in the model.
 
-The transport accepts at most 1024 characters per amount and scales with exact integer values from 0 to 18. Both operations reject a snapshot with `LIMIT_RESULT` if a reference amount would exceed 1024 characters. Successful outputs fit the same amount representation used by the checker and the next-period opening parser. `Int` arithmetic is exact within this supported input domain. Identifiers have 1..128 characters. Space, tab, line feed, vertical tab, form feed and carriage return are forbidden at either edge. Core preserves the exact spelling and case.
+The transport accepts at most 1024 characters per amount and scales with exact integer values from 0 to 18. All operations reject a snapshot with `LIMIT_RESULT` if a reference amount would exceed 1024 characters. Successful outputs fit the amount representation used by the checker and the opening parser. `Int` arithmetic is exact within this supported input domain. Identifiers have 1..128 characters. Space, tab, line feed, vertical tab, form feed and carriage return are forbidden at either edge. Core preserves the exact spelling and case.
 
 ## 2. Input snapshot
 
@@ -20,7 +20,7 @@ The input consists of `units`, `opening`, and `entries`.
 - Each entry has an opaque unique `id` and a nonempty list of postings. Multiple postings to the same account are allowed and retain their gross debit/credit contributions.
 - Opening totals and **each individual entry** total zero separately in every declared unit.
 - Entry ids are unique within this request. Core keeps no cross-request deduplication database.
-- Every amount and identifier must parse before either operation is evaluated.
+- Every amount and identifier in the ledger must parse before any operation is evaluated.
 
 A snapshot has at most 100 units, 1000 entries and 20000 total postings including opening. An empty book with declared units is valid. Unknown properties and missing properties are rejected. JSON object properties should have unique names; duplicate JSON object-name rejection is not currently a guarantee of the parser.
 
@@ -46,9 +46,9 @@ Output order is deterministic for the same input order, but is not a semantic gu
 
 ## 4. Reversal
 
-`reversePostings` preserves each key and negates each amount. Original plus full reversal has zero net change for every key, and reversal twice returns the original posting list. This says nothing about whether a correction was authorized, when it should be recognized, or which transaction id it should use. The function is exported to Lean consumers; 0.1.0's JSON operations remain `calculate` and `check`.
+`reversePostings` preserves each key and negates each amount. Original plus full reversal has zero net change for every key, and reversal twice returns the original posting list. This says nothing about whether a correction was authorized, when it should be recognized, or which transaction id it should use. The function is exported to Lean consumers. JSON callers submit reversal postings as journal entries.
 
-## 5. The two operations
+## 5. Trial balance and result check
 
 Request envelopes:
 
@@ -64,7 +64,7 @@ Request envelopes:
 
 The `protocolVersion` and `scale` fields use exact JSON numeric values. For example, `1.0` represents protocol version 1 and `20e-1` represents scale 2. Amounts still require the canonical integer strings defined in §1.
 
-Requests use UTF-8. A `calculate` request is limited to 16 MiB and a `check` request to 256 MiB. The second limit allows the original input JSON and the full compact result from `calculate` in one request. Each result array has at most 20000 items, with bounded identifiers and amounts. The executable caps the buffered input before decoding, and the parsed request uses memory in addition to those bytes. The byte ceilings also apply when using pretty printing or extra escapes.
+Requests use UTF-8. Calculation operations are limited to 16 MiB and check operations to 256 MiB. The second limit allows the original input JSON and the full compact calculation result in one request. Each trial-balance result array has at most 20000 items, with bounded identifiers and amounts. The executable caps the buffered input before decoding, and the parsed request uses memory in addition to those bytes. The byte ceilings also apply when using pretty printing or extra escapes.
 
 `ResultCorrect(input, result)` means row and carry-forward lists are permutations of their complete reference lists. Thus missing, extra, duplicate or incorrect rows fail even when global totals still balance. Changing gross debit and credit by the same amount also fails. The soundness and completeness theorems apply to the pure `checkResult` predicate. The wire checker runs the same comparison on the reference result computed during input validation, after the request and candidate have passed the wire bounds.
 
@@ -74,10 +74,46 @@ The wire process exits successfully after emitting a handled rejection: `ok:fals
 
 The pure functions and declared theorems are Lean-checked. Parser/schema correspondence, actual request validation, native compilation, serialization, subprocess transport and the host runtime are additional trusted/experimentally tested parts. The Lean compiler and runtime have not been independently verified by this project.
 
-A C# result that passes this checker is correct **for the provided input snapshot**, under this specification. The C# source program has not thereby been proved correct for all inputs, nor has Core established that the input reflects real transactions.
+A C# result that passes the checker matches the reference computation for the provided snapshot and, for statements, the supplied reporting classifications. A check applies to this particular input and candidate. Validation of real transactions and reporting classifications remains the caller's responsibility.
 
 ## 7. Extension boundary
 
 Jurisdictional recognition/measurement policies propose or replace **draft** entries outside Core. Their complete resulting snapshot must be validated again. A posted record is corrected by the consuming application's authorized reversal/new-entry process. Core has no authoritative posted ledger and cannot enforce historical immutability or permissions by itself. See [hooks.md](hooks.md).
 
 Changing account ids without changing amounts can remain perfectly balanced. Choosing the right account, estimating a provision, tax treatment and GAAP compliance require policy-specific evidence and validation outside the arithmetic.
+
+## 8. Linked financial statements
+
+`calculateStatements` returns a profit and loss statement (P&L), balance sheet and cash flow summary for each declared unit. `checkStatements` checks an external result against the same ledger and reporting inputs. Both reuse the trial balance from §§1–5. The existing `calculate` operation remains the way to obtain the underlying rows and `carryForward`.
+
+### Reporting inputs
+
+The request includes a sibling `reporting` property with `accounts` and `cashAllocations` arrays. The [executable example](../examples/calculate-statements.json) includes accruals, a split cash posting, a cash transfer and multiple units.
+
+| Input | Contract |
+|---|---|
+| `accounts` | One `{account, kind}` for each account in opening or journal, even if it has a zero balance. Extra unused accounts are allowed. Kinds are `cash`, `asset`, `liability`, `equity`, `revenue` and `expense`. A classification applies to the account in every unit. `cash` identifies an asset included by the caller as cash or a cash equivalent. |
+| `cashAllocations` | One `{entryId, postingIndex, parts}` for each nonzero journal posting to a `cash` account. Only those postings may be allocated. `postingIndex` is the zero-based position in that entry's `postings` array, an exact JSON integer from 0 to 19999. Reordering postings requires updating the indices. |
+| `parts` | Each part has `{activity, amount}`. Activities are `operating`, `investing`, `financing` and `transfer`. Use each activity at most once per posting. Part amounts are nonzero, have the posting's sign, and sum to its full amount. Transfer parts must sum to zero within the same entry and unit. |
+
+The caller supplies the reporting period's journal, including any adjusting entries, before transfers that close that same period's income accounts. Subsequent opening balances may already include posted transfers or retain unclosed income balances. When the gross inflow and outflow of a compound transaction need separate classification, represent them as separate cash postings before allocating them.
+
+### Result and links
+
+The result is `{statements: [...]}` with one `{unit, profitAndLoss, balanceSheet, cashFlow}` for every declared unit. Each account found in the unit's ledger appears in one P&L or balance sheet section as `{account, amount}`, including zero balances. A section has `{lines, total}`. A unit with no opening or journal postings has empty sections and zero totals. Amounts are signed minor-unit strings throughout.
+
+| Statement | Amounts and links |
+|---|---|
+| P&L | `revenue` and `expenses` contain period movements only. Revenue is credit-positive and expense is debit-positive. `netIncome = revenue.total - expenses.total`. |
+| Balance sheet | `assets`, `liabilities` and `equity` contain closing balances. Assets are debit-positive. Liabilities and booked equity are credit-positive. `openingUnclosedIncome` is the net income balance from opening revenue and expense accounts. `periodNetIncome` equals P&L net income. `totalEquity = equity.total + openingUnclosedIncome + periodNetIncome`. `assets.total = liabilities.total + totalEquity`. |
+| Cash flow | `openingCash` and `closingCash` sum the balances of the cash-classified accounts. The three activity fields are net amounts from signed cash allocations. Transfers within cash and noncash postings contribute zero. `netChange = operating + investing + financing` and `openingCash + netChange = closingCash = balanceSheet.cashAndEquivalents`. |
+
+The balance sheet's income lines are part of the reported equity calculation. No closing journal is generated or written. If `calculate`'s raw `carryForward` is passed into the next period, any unclosed income then appears in `openingUnclosedIncome` and does not enter that period's P&L. Keep the same account and unit definitions across that handoff.
+
+The CS is a direct-cash summary at the net activity level. Formal direct-method presentations can require gross receipt and payment detail. The caller defines classification, reporting presentation and any currency translation or consolidation. [IAS 7 overview](https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows/)
+
+### Wire usage and verification
+
+Send `{protocolVersion:1, operation:"calculateStatements", input, reporting}`. A successful response has `{protocolVersion:1, ok:true, result}`. To check a candidate, send `{protocolVersion:1, operation:"checkStatements", input, reporting, result}`. The result can be from Core or an independent implementation. The check returns the same verdict envelope as `check` and compares every account line, subtotal and linked total. Ordering of units and lines is ignored while multiplicity is preserved.
+
+The two reporting arrays have at most 20000 records each. An allocation has one to four parts. The statement result has at most 100 unit reports and 20000 account lines in total. The byte and amount limits from §§1 and 5 also apply. The [v1 request schema](../contracts/v1.schema.json) covers wire shapes. Cross-record coverage, allocation and calculation checks are enforced by Core.
