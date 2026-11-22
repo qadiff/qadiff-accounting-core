@@ -1,5 +1,11 @@
 # Scope and decisions
 
+## 2026-11-22 Shared trial balance and focused rejection tests
+
+- Use the trial-balance rows for statement projection and construct the ledger result separately. Keep the existing Lean entry point for callers that already have a ledger result.
+- Count opening and journal postings together before checking their units, using their existing lists. Use the same bounded readers for ledger and statement fields.
+- Design each rejection fixture to isolate its intended validation rule. Check diagnostic results and use independent expected totals for statement comparisons.
+
 ## 2026-11-21 Linked financial statements
 
 - Introduce `calculateStatements` and `checkStatements` as additive v1 operations that reuse validated ledger rows. Require caller-defined account classes and cash allocations so Core can generate each declared unit's three statements from one snapshot.

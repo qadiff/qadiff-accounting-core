@@ -157,7 +157,8 @@ private def validateCashParts (posting : Posting) (parts : List CashPart) (locat
   let activities := parts.map (·.activity)
   if activities.eraseDups.length != activities.length then
     throw s!"DUPLICATE_CASH_ACTIVITY:{location}"
-  if !parts.all (fun part => part.amount != 0 && (decide (part.amount > 0) == decide (posting.amount > 0))) then
+  let inflow := decide (posting.amount > 0)
+  unless parts.all (fun part => part.amount != 0 && decide (part.amount > 0) == inflow) do
     throw s!"CASH_ALLOCATION_SIGN:{location}"
   if (parts.map (·.amount)).sum != posting.amount then
     throw s!"CASH_ALLOCATION_AMOUNT_MISMATCH:{location}"
@@ -194,10 +195,10 @@ private def collectCashTotals (entries : List Entry) (kinds : Std.HashMap String
     throw "UNKNOWN_CASH_POSTING: allocation does not identify an existing entry and posting index"
   return totals
 
-/-- Use the trial balance computed from the same ledger whose cash postings are allocated. -/
-def statementsFromLedger (input : Input) (ledger : Result) (reporting : Reporting) :
+/-- Project statements from the trial-balance rows of the supplied ledger. -/
+def statementsFromRows (input : Input) (rows : List Row) (reporting : Reporting) :
     Except String StatementResult := do
-  let (kinds, rowsByUnit) ← classify ledger.rows reporting.accounts
+  let (kinds, rowsByUnit) ← classify rows reporting.accounts
   let flowsByUnit ← collectCashTotals input.entries kinds reporting.cashAllocations
   let statements ← input.units.mapM fun u => do
     let report := presentStatements u.id (rowsByUnit.getD u.id []).reverse (flowsByUnit.getD u.id {})
@@ -210,9 +211,14 @@ def statementsFromLedger (input : Input) (ledger : Result) (reporting : Reportin
     pure report
   pure { statements }
 
+/-- Project statements when a caller already has the trial-balance result. -/
+def statementsFromLedger (input : Input) (ledger : Result) (reporting : Reporting) :
+    Except String StatementResult :=
+  statementsFromRows input ledger.rows reporting
+
 def calculateStatements (input : Input) (reporting : Reporting) : Except String StatementResult := do
   validateLedger input
-  statementsFromLedger input (calculate input) reporting
+  statementsFromRows input (specifiedRows input) reporting
 
 private def orderSection (s : StatementSection) : StatementSection :=
   { s with lines := s.lines.mergeSort (fun a b => decide (a.account ≤ b.account)) }

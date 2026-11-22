@@ -15,10 +15,11 @@ def validateLedger (input : Input) : Except String Unit := do
   let openingKeys := input.opening.map (·.key)
   unless openingKeys.eraseDups.length == openingKeys.length do
     throw "DUPLICATE_OPENING_KEY"
-  let postings := input.opening ++ movements input
-  unless postings.length ≤ maxLedgerPostings do
+  let postingCount := input.entries.foldl (fun count entry => count + entry.postings.length) input.opening.length
+  unless postingCount ≤ maxLedgerPostings do
     throw "LIMIT: at most 20000 postings including opening"
-  unless postings.all (fun p => unitIds.contains p.key.unit) do
+  let usesKnownUnits (postings : List Posting) := postings.all (fun p => unitIds.contains p.key.unit)
+  unless usesKnownUnits input.opening && input.entries.all (fun entry => usesKnownUnits entry.postings) do
     throw "UNKNOWN_UNIT"
   unless input.entries.all (fun e => !e.postings.isEmpty) do
     throw "EMPTY_ENTRY: at least one posting is required"

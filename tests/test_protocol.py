@@ -6,7 +6,7 @@ import json
 import random
 from collections import defaultdict
 
-from core_process import CoreProcess, DEFAULT_BINARY, ROOT
+from core_process import CoreProcess, DEFAULT_BINARY, ROOT, expect_rejection, expect_verdict
 
 
 def oracle(data):
@@ -36,14 +36,7 @@ def calculate(core, data):
 
 
 def check(core, data, result, *, valid):
-    response = core.request("check", data, result)
-    assert response["ok"] is True and response["valid"] is valid, response
-
-
-def reject(response, code=None):
-    assert response["ok"] is False and isinstance(response["error"], str), response
-    if code:
-        assert response["error"].partition(":")[0] == code, response
+    expect_verdict(core.request("check", data, result), valid=valid)
 
 
 def verify_result_comparison(core, sample, expected):
@@ -75,7 +68,7 @@ def verify_input_validation(core, sample, expected):
     for value in ("01", "+1", "-0", "1.0", "1e2", 1):
         invalid = copy.deepcopy(sample)
         invalid["entries"][0]["postings"][0]["amount"] = value
-        reject(core.request("calculate", invalid), "AMOUNT" if isinstance(value, str) else None)
+        expect_rejection(core.request("calculate", invalid), "AMOUNT" if isinstance(value, str) else "String expected")
 
     for field, item, code in (
         ("entries", sample["entries"][0], "DUPLICATE_ENTRY_ID"),
@@ -83,15 +76,36 @@ def verify_input_validation(core, sample, expected):
         ("opening", sample["opening"][0], "DUPLICATE_OPENING_KEY"),
     ):
         invalid = {**sample, field: [*sample[field], item]}
-        reject(core.request("calculate", invalid), code)
+        expect_rejection(core.request("calculate", invalid), code)
 
     invalid = copy.deepcopy(sample)
     posting = invalid["entries"][0]["postings"][0]
     posting["unit"] = "UNKNOWN"
-    reject(core.request("calculate", invalid), "UNKNOWN_UNIT")
+    expect_rejection(core.request("calculate", invalid), "UNKNOWN_UNIT")
     posting["unit"] = "USD"
-    reject(core.request("calculate", invalid), "UNBALANCED_ENTRY")
-    reject(core.request("check", invalid, expected), "UNBALANCED_ENTRY")
+    expect_rejection(core.request("calculate", invalid), "UNBALANCED_ENTRY")
+    expect_rejection(core.request("check", invalid, expected), "UNBALANCED_ENTRY")
+
+    invalid = copy.deepcopy(sample)
+    invalid["opening"][0]["unit"] = "UNKNOWN"
+    expect_rejection(core.request("calculate", invalid), "UNKNOWN_UNIT")
+
+
+def verify_posting_budget(core):
+    # Opening and both entries count toward one budget, even when all postings share a key.
+    posting = dict(account="cash", unit="JPY", amount="0")
+    data = dict(
+        units=[dict(id="JPY", scale=0)],
+        opening=[posting],
+        entries=[dict(id="first", postings=[posting] * 9999),
+                 dict(id="second", postings=[posting] * 10000)],
+    )
+    row = dict(account="cash", unit="JPY", opening="0", debit="0", credit="0", closing="0")
+    assert calculate(core, data) == dict(rows=[row], carryForward=[])
+    data["entries"][1]["postings"].append(posting)
+    response = core.request("calculate", data)
+    expect_rejection(response, "LIMIT")
+    assert response["error"] == "LIMIT: at most 20000 postings including opening", response
 
 
 def verify_request_limits(core, sample):
@@ -103,8 +117,8 @@ def verify_request_limits(core, sample):
             dict(account="b", unit="TOK", amount="-" + huge),
         ]) for n in range(11)
     ])
-    reject(core.request("calculate", bounded), "LIMIT_RESULT")
-    reject(core.request("check", bounded, dict(rows=[], carryForward=[])), "LIMIT_RESULT")
+    expect_rejection(core.request("calculate", bounded), "LIMIT_RESULT")
+    expect_rejection(core.request("check", bounded, dict(rows=[], carryForward=[])), "LIMIT_RESULT")
 
     # Together the original input and full result exceed the smaller calculate envelope.
     limit = 16 * 1024 * 1024
@@ -161,6 +175,7 @@ def main():
 
     verify_result_comparison(core, sample, expected)
     verify_input_validation(core, sample, expected)
+    verify_posting_budget(core)
     verify_request_limits(core, sample)
     verify_generated_books(core)
     print(f"Protocol tests passed: {core.calls} Core calls, independent multi-unit oracle, "

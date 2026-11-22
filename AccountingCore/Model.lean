@@ -88,9 +88,11 @@ private def carryFromRows (rows : List Row) : List Posting :=
 
 def specifiedCarry (i : Input) : List Posting := carryFromRows (specifiedRows i)
 
-def calculate (i : Input) : Result :=
-  let rows := specifiedRows i
+def resultFromRows (rows : List Row) : Result :=
   ⟨rows, carryFromRows rows⟩
+
+def calculate (i : Input) : Result :=
+  resultFromRows (specifiedRows i)
 
 /-- Exact reference agreement, ignoring presentation order but preserving multiplicity.
 This is a reference-recomputation checker, not an independently authored algorithm. -/

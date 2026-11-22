@@ -51,11 +51,18 @@ def list (j : Json) (limit : Nat) (parse : Json → Except String α) : Except S
   ensure (xs.size ≤ limit) "LIMIT: array exceeds protocol limit"
   xs.toList.mapM parse
 
-def parseKey (j : Json) : Except String Key := do
-  return ⟨← identifier (← j.getObjVal? "account"), ← identifier (← j.getObjVal? "unit")⟩
-
 def readField (j : Json) (name : String) (parse : Json → Except String α) : Except String α :=
   j.getObjVal? name >>= parse
+
+def readList (j : Json) (name : String) (limit : Nat) (parse : Json → Except String α) :
+    Except String (List α) :=
+  readField j name (list · limit parse)
+
+def readAmount (j : Json) (name : String) : Except String Int :=
+  readField j name amount
+
+def parseKey (j : Json) : Except String Key := do
+  return ⟨← readField j "account" identifier, ← readField j "unit" identifier⟩
 
 def amountJson (n : Int) : Json := toJson (toString n)
 

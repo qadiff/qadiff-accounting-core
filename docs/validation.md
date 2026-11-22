@@ -2,6 +2,16 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-22 · Shared trial balance and test refactoring
+
+| Check | Observed result |
+|---|---|
+| `lake build` and `lake exe core-tests` | Passed. Lean guards exercise direct statement calculation, projection from an existing ledger result and rejection of an unbalanced input. |
+| Proof audit and fresh kernel replay | All 18 public theorem assumptions passed the audit. `lake env leanchecker --fresh AccountingCore` passed. |
+| Executable comparison with `e3a4568` | Rebuilt both revisions. The 151 ledger requests, 114 financial-statement requests and 16 schema examples and boundaries produced 281 identical response payloads byte for byte. Both revisions passed the updated assertions. |
+| Test mutation checks | Two isolated builds confirmed that the tests detect acceptance of an unknown cash posting and omission of opening balances from the combined 20,000-posting limit. |
+| C# integration | The existing Tools demo passed its ledger and linked-statement checks against the refactored binary. |
+
 ## 2026-11-21 · Linked statements
 
 | Check | Observed result |

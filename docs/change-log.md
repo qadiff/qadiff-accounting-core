@@ -1,5 +1,11 @@
 # Change log
 
+## Refactoring — 2026-11-22
+
+- Share validated trial-balance rows between ledger and statement operations. Build carry-forward records only when producing or checking a ledger result.
+- Reuse wire field readers and validate ledger counts and units directly on the opening and entry lists.
+- Check the specific causes of rejected requests and the diagnostics for statement mismatches. Exercise the combined posting limit and the public Lean statement entry point.
+
 ## Linked financial statements — 2026-11-21
 
 - Generate account-level P&L and balance sheet sections and a cash activity summary from the same validated snapshot. Link period income to equity and closing cash to the balance sheet.

@@ -4,9 +4,6 @@ import AccountingCore.Wire
 namespace AccountingCore.Protocol
 open Lean
 
-private def readAmount (j : Json) (name : String) : Except String Int :=
-  readField j name amount
-
 private def accountKind (j : Json) : Except String AccountKind := do
   match ← j.getStr? with
   | "cash" => pure .cash
@@ -38,14 +35,14 @@ private def parseAllocation (j : Json) : Except String CashAllocation := do
   let entryId ← readField j "entryId" identifier
   let postingIndex ← naturalUpTo (← j.getObjVal? "postingIndex") (maxLedgerPostings - 1)
     "POSTING_INDEX: expected a whole JSON number from 0 to 19999"
-  let parts ← readField j "parts" (list · 4 parseCashPart)
+  let parts ← readList j "parts" 4 parseCashPart
   ensure (!parts.isEmpty) "CASH_ALLOCATION_PARTS: at least one part is required"
   return { entryId, postingIndex, parts }
 
 def parseReporting (j : Json) : Except String Reporting := do
   fields j ["accounts", "cashAllocations"]
-  return { accounts := ← readField j "accounts" (list · maxLedgerPostings parseAccount),
-           cashAllocations := ← readField j "cashAllocations" (list · maxLedgerPostings parseAllocation) }
+  return { accounts := ← readList j "accounts" maxLedgerPostings parseAccount,
+           cashAllocations := ← readList j "cashAllocations" maxLedgerPostings parseAllocation }
 
 private def parseLine (j : Json) : Except String StatementLine := do
   fields j ["account", "amount"]
@@ -53,7 +50,7 @@ private def parseLine (j : Json) : Except String StatementLine := do
 
 private def parseSection (j : Json) : Except String StatementSection := do
   fields j ["lines", "total"]
-  return { lines := ← readField j "lines" (list · maxLedgerPostings parseLine),
+  return { lines := ← readList j "lines" maxLedgerPostings parseLine,
            total := ← readAmount j "total" }
 
 private def parseProfitAndLoss (j : Json) : Except String ProfitAndLoss := do
@@ -93,7 +90,7 @@ private def sections (r : UnitStatements) : List StatementSection :=
 
 def parseStatementResult (j : Json) : Except String StatementResult := do
   fields j ["statements"]
-  let statements ← readField j "statements" (list · 100 parseUnitStatements)
+  let statements ← readList j "statements" 100 parseUnitStatements
   let lineCount := (statements.flatMap sections |>.map fun s => s.lines.length).sum
   ensure (lineCount ≤ maxLedgerPostings) "LIMIT: at most 20000 statement lines"
   return { statements }

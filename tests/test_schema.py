@@ -5,7 +5,7 @@ import json
 
 from jsonschema import Draft202012Validator
 
-from core_process import CoreProcess, ROOT
+from core_process import CoreProcess, ROOT, expect_verdict
 
 
 def verify_examples(core, validator):
@@ -15,14 +15,14 @@ def verify_examples(core, validator):
         request = json.loads(raw)
         validator.validate(request)
         response = core.submit(raw)
-        assert response["ok"] is True, (name, response)
-        if valid is not None:
-            assert response["valid"] is valid, (name, response)
+        if valid is None:
+            assert response["ok"] is True, (name, response)
+        else:
+            expect_verdict(response, valid=valid)
         if request["operation"] == "calculateStatements":
             candidate = dict(request, operation="checkStatements", result=response["result"])
             validator.validate(candidate)
-            verdict = core.submit(json.dumps(candidate))
-            assert verdict["ok"] is True and verdict["valid"] is True, verdict
+            expect_verdict(core.submit_json(candidate), valid=True)
 
 
 def verify_boundaries(core, validator):

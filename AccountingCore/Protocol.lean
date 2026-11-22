@@ -15,47 +15,44 @@ private def envelope (ok : Bool) (payload : List (String × Json)) : Json :=
 
 def parsePosting (j : Json) : Except String Posting := do
   fields j ["account", "unit", "amount"]
-  pure { key := ← parseKey j, amount := ← amount (← j.getObjVal? "amount") }
+  pure { key := ← parseKey j, amount := ← readAmount j "amount" }
 
 def parseUnit (j : Json) : Except String UnitDef := do
   fields j ["id", "scale"]
   let scale ← naturalUpTo (← j.getObjVal? "scale") 18
     "UNIT_SCALE: expected a whole JSON number from 0 to 18"
-  pure { id := ← identifier (← j.getObjVal? "id"), scale }
+  pure { id := ← readField j "id" identifier, scale }
 
 def parseEntry (j : Json) : Except String Entry := do
   fields j ["id", "postings"]
-  let postings ← list (← j.getObjVal? "postings") maxLedgerPostings parsePosting
+  let postings ← readList j "postings" maxLedgerPostings parsePosting
   ensure (!postings.isEmpty) "EMPTY_ENTRY: at least one posting is required"
-  pure { id := ← identifier (← j.getObjVal? "id"), postings }
+  pure { id := ← readField j "id" identifier, postings }
 
 def parseInput (j : Json) : Except String Input := do
   fields j ["units", "opening", "entries"]
-  pure { units := ← list (← j.getObjVal? "units") 100 parseUnit,
-         opening := ← list (← j.getObjVal? "opening") maxLedgerPostings parsePosting,
-         entries := ← list (← j.getObjVal? "entries") 1000 parseEntry }
+  pure { units := ← readList j "units" 100 parseUnit,
+         opening := ← readList j "opening" maxLedgerPostings parsePosting,
+         entries := ← readList j "entries" 1000 parseEntry }
 
 /-- Ledger and statement operations use the same admission rules and trial balance. -/
-private def checkedReference (i : Input) : Except String Result := do
+private def checkedRows (i : Input) : Except String (List Row) := do
   validateLedger i
-  let reference := calculate i
-  ensure (reference.rows.all fun r =>
-    [r.opening, r.debit, r.credit, r.closing].all amountFits)
+  let rows := specifiedRows i
+  ensure (rows.all fun r => [r.opening, r.debit, r.credit, r.closing].all amountFits)
     "LIMIT_RESULT: aggregate amount exceeds 1024 characters"
-  pure reference
+  pure rows
 
 def parseRow (j : Json) : Except String Row := do
   fields j ["account", "unit", "opening", "debit", "credit", "closing"]
   pure { key := ← parseKey j,
-         opening := ← amount (← j.getObjVal? "opening"),
-         debit := ← amount (← j.getObjVal? "debit"),
-         credit := ← amount (← j.getObjVal? "credit"),
-         closing := ← amount (← j.getObjVal? "closing") }
+         opening := ← readAmount j "opening", debit := ← readAmount j "debit",
+         credit := ← readAmount j "credit", closing := ← readAmount j "closing" }
 
 def parseResult (j : Json) : Except String Result := do
   fields j ["rows", "carryForward"]
-  pure { rows := ← list (← j.getObjVal? "rows") maxLedgerPostings parseRow,
-         carryForward := ← list (← j.getObjVal? "carryForward") maxLedgerPostings parsePosting }
+  pure { rows := ← readList j "rows" maxLedgerPostings parseRow,
+         carryForward := ← readList j "carryForward" maxLedgerPostings parsePosting }
 
 def postingJson (p : Posting) : Json := Json.mkObj
   [("account", toJson p.key.account), ("unit", toJson p.key.unit), ("amount", amountJson p.amount)]
@@ -101,22 +98,24 @@ private def handle (j : Json) (requestBytes : Nat) : Except String Json := do
   let reportingFields := if shouldReport then ["reporting"] else []
   let resultFields := if shouldCheck then ["result"] else []
   fields j (["protocolVersion", "operation", "input"] ++ reportingFields ++ resultFields)
-  let input ← parseInput (← j.getObjVal? "input")
-  let reference ← checkedReference input
+  let input ← readField j "input" parseInput
+  let rows ← checkedRows input
   if shouldReport then
     let reporting ← readField j "reporting" parseReporting
-    let statements ← statementsFromLedger input reference reporting
+    let statements ← statementsFromRows input rows reporting
     ensureStatementAmounts statements
     if shouldCheck then
       let actual ← readField j "result" parseStatementResult
       return checkResponse (checkStatementsAgainst statements actual) (fun _ => statementDiagnostics statements actual)
     else
       return envelope true [("result", statementResultJson statements)]
-  else if shouldCheck then
-    let actual ← parseResult (← j.getObjVal? "result")
-    return checkResponse (checkAgainst reference actual) (fun _ => diagnostics reference actual)
   else
-    return envelope true [("result", resultJson reference)]
+    let reference := resultFromRows rows
+    if shouldCheck then
+      let actual ← readField j "result" parseResult
+      return checkResponse (checkAgainst reference actual) (fun _ => diagnostics reference actual)
+    else
+      return envelope true [("result", resultJson reference)]
 
 def errorResponse (error : String) : Json :=
   envelope false [("error", toJson error)]

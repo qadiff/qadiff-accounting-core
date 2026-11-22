@@ -4,7 +4,7 @@ import argparse
 import copy
 import json
 
-from core_process import CoreProcess, DEFAULT_BINARY, ROOT
+from core_process import CoreProcess, DEFAULT_BINARY, ROOT, expect_rejection, expect_verdict
 
 
 def section(lines, total):
@@ -55,36 +55,43 @@ def expected_statements():
     return dict(statements=[jpy, usd, empty])
 
 
+def sections(statement):
+    pl = statement["profitAndLoss"]
+    bs = statement["balanceSheet"]
+    return pl["revenue"], pl["expenses"], bs["assets"], bs["liabilities"], bs["equity"]
+
+
 def by_key(result):
     result = copy.deepcopy(result)
     result["statements"].sort(key=lambda statement: statement["unit"])
     for statement in result["statements"]:
-        for report in (statement["profitAndLoss"], statement["balanceSheet"]):
-            for value in report.values():
-                if isinstance(value, dict):
-                    value["lines"].sort(key=lambda line: line["account"])
+        for item in sections(statement):
+            item["lines"].sort(key=lambda line: line["account"])
     return result
 
 
-def submit(core, request):
-    return core.submit(json.dumps(request))
-
-
 def calculate(core, request, expected):
-    response = submit(core, request)
+    response = core.submit_json(request)
     assert response["ok"] is True, response
     assert by_key(response["result"]) == by_key(expected), response
     return response["result"]
 
 
-def check(core, request, result, *, valid):
-    response = submit(core, dict(request, operation="checkStatements", result=result))
-    assert response["ok"] is True and response["valid"] is valid, response
+def check_request(request, result):
+    return dict(request, operation="checkStatements", result=result)
 
 
-def reject(core, request):
-    response = submit(core, request)
-    assert response["ok"] is False and isinstance(response["error"], str), response
+def check(core, request, result, *, valid, errors=None):
+    expect_verdict(core.submit_json(check_request(request, result)), valid=valid, errors=errors)
+
+
+def reject(core, request, code):
+    expect_rejection(core.submit_json(request), code)
+
+
+def reject_in_both_modes(core, request, result, code):
+    for envelope in (request, check_request(request, result)):
+        reject(core, envelope, code)
 
 
 def at(value, path):
@@ -97,6 +104,13 @@ def replace(value, path, new):
     value = copy.deepcopy(value)
     at(value, path[:-1])[path[-1]] = new
     return value
+
+
+def allocation_index(allocations, entry_id, posting_index):
+    return next(
+        index for index, allocation in enumerate(allocations)
+        if (allocation["entryId"], allocation["postingIndex"]) == (entry_id, posting_index)
+    )
 
 
 def verify_calculation(core, request, expected):
@@ -121,10 +135,12 @@ def verify_calculation(core, request, expected):
     # A transfer can share its cash postings with classified external cash flows.
     mixed = copy.deepcopy(request)
     allocations = mixed["reporting"]["cashAllocations"]
-    allocations[2]["parts"] = [dict(activity="transfer", amount="-100"),
-                               dict(activity="operating", amount="-20")]
-    allocations[3]["parts"] = [dict(activity="transfer", amount="100"),
-                               dict(activity="financing", amount="20")]
+    outgoing = allocation_index(allocations, "internal-transfer", 0)
+    incoming = allocation_index(allocations, "internal-transfer", 1)
+    allocations[outgoing]["parts"] = [dict(activity="transfer", amount="-100"),
+                                      dict(activity="operating", amount="-20")]
+    allocations[incoming]["parts"] = [dict(activity="transfer", amount="100"),
+                                      dict(activity="financing", amount="20")]
     mixed_expected = copy.deepcopy(expected)
     mixed_expected["statements"][0]["cashFlow"].update(operating="130", financing="370")
     calculate(core, mixed, mixed_expected)
@@ -183,79 +199,91 @@ def verify_mismatches(core, request, expected):
     jpy = ("statements", 0)
     assets_path = (*jpy, "balanceSheet", "assets", "lines")
     assets = at(expected, assets_path)
+    pl = ("PROFIT_AND_LOSS_MISMATCH:JPY",)
+    bs = ("BALANCE_SHEET_MISMATCH:JPY",)
+    cf = ("CASH_FLOW_MISMATCH:JPY",)
+    missing_unit = ("STATEMENT_UNIT_CARDINALITY:EMPTY",)
     mutations = (
-        ((*jpy, "profitAndLoss", "revenue", "total"), "251"),
-        ((*jpy, "profitAndLoss", "netIncome"), "161"),
-        ((*jpy, "balanceSheet", "openingUnclosedIncome"), "301"),
-        ((*jpy, "balanceSheet", "periodNetIncome"), "159"),
-        ((*jpy, "balanceSheet", "totalEquity"), "1659"),
-        ((*jpy, "balanceSheet", "cashAndEquivalents"), "1581"),
-        ((*jpy, "cashFlow", "netChange"), "279"),
-        ((*jpy, "cashFlow", "closingCash"), "1579"),
-        (assets_path, assets[:-1]),
-        (assets_path, [*assets, assets[-1]]),
-        (assets_path, [*assets, dict(account="unused", amount="0")]),
-        (("statements",), expected["statements"][:-1]),
-        (("statements",), [*expected["statements"], expected["statements"][-1]]),
-        (("statements", 2, "unit"), "UNKNOWN"),
+        ((*jpy, "profitAndLoss", "revenue", "total"), "251", pl),
+        ((*jpy, "profitAndLoss", "netIncome"), "161", pl),
+        ((*jpy, "balanceSheet", "openingUnclosedIncome"), "301", bs),
+        ((*jpy, "balanceSheet", "periodNetIncome"), "159", bs),
+        ((*jpy, "balanceSheet", "totalEquity"), "1659", bs),
+        ((*jpy, "balanceSheet", "cashAndEquivalents"), "1581", bs),
+        ((*jpy, "cashFlow", "netChange"), "279", cf),
+        ((*jpy, "cashFlow", "closingCash"), "1579", cf),
+        (assets_path, assets[:-1], bs),
+        (assets_path, [*assets, assets[-1]], bs),
+        (assets_path, [*assets, dict(account="unused", amount="0")], bs),
+        (("statements",), expected["statements"][:-1], missing_unit),
+        (("statements",), [*expected["statements"], expected["statements"][-1]], missing_unit),
+        (("statements", 2, "unit"), "UNKNOWN", (*missing_unit, "EXTRA_STATEMENT_UNIT")),
     )
-    for path, new in mutations:
-        check(core, request, replace(expected, path, new), valid=False)
+    for path, new, errors in mutations:
+        check(core, request, replace(expected, path, new), valid=False, errors=errors)
 
     # Matching totals cannot conceal compensating errors in individual lines or activities.
     compensated = copy.deepcopy(expected)
     lines = at(compensated, assets_path)
     lines[0]["amount"], lines[1]["amount"] = "201", "1379"
-    check(core, request, compensated, valid=False)
+    check(core, request, compensated, valid=False, errors=bs)
     compensated = copy.deepcopy(expected)
     compensated["statements"][0]["cashFlow"].update(operating="149", investing="-219")
-    check(core, request, compensated, valid=False)
+    check(core, request, compensated, valid=False, errors=cf)
 
 
 def verify_reporting_validation(core, request, expected):
     accounts_path = ("reporting", "accounts")
     allocations_path = ("reporting", "cashAllocations")
     accounts, allocations = at(request, accounts_path), at(request, allocations_path)
-    combined = (*allocations_path, 0)
-    parts = (*combined, "parts")
+    combined_index = allocation_index(allocations, "combined-deposit", 1)
+    combined = allocations[combined_index]
+    combined_path = (*allocations_path, combined_index)
+    parts = (*combined_path, "parts")
+    transfer = allocation_index(allocations, "internal-transfer", 0)
+    zero_cash = dict(entryId="zero-postings", postingIndex=1,
+                     parts=[dict(activity="operating", amount="1")])
+    # Extra references leave all real allocations in place, exercising reference validation
+    # independently of the missing-allocation rule.
     mutations = (
-        (accounts_path, [account for account in accounts if account["account"] != "retired-equipment"]),
-        (accounts_path, [*accounts, accounts[0]]),
-        ((*accounts_path, 0, "kind"), "income"),
-        (allocations_path, allocations[1:]),
-        (allocations_path, [*allocations, allocations[0]]),
-        (allocations_path, [*allocations, dict(entryId="zero-postings", postingIndex=1,
-                                             parts=[dict(activity="operating", amount="0")])]),
-        ((*combined, "entryId"), "unknown-entry"),
-        ((*combined, "postingIndex"), 0),
-        ((*combined, "postingIndex"), 3),
-        ((*combined, "postingIndex"), 1.5),
-        ((*combined, "postingIndex"), -1),
-        ((*combined, "postingIndex"), 20000),
-        ((*combined, "postingIndex"), True),
-        (parts, []),
-        (parts, [dict(activity="operating", amount="100")] * 5),
-        (parts, [dict(activity="operating", amount="150"), dict(activity="operating", amount="350")]),
-        (parts, [dict(activity="operating", amount="501"), dict(activity="financing", amount="-1")]),
-        (parts, [dict(activity="operating", amount="500"), dict(activity="financing", amount="0")]),
-        (parts, [dict(activity="operating", amount="499")]),
-        ((*parts, 0, "activity"), "income"),
-        ((*parts, 0, "amount"), "0150"),
-        ((*parts, 0, "amount"), 150),
-        ((*allocations_path, 2, "parts", 0, "activity"), "operating"),
+        (accounts_path, [a for a in accounts if a["account"] != "retired-equipment"], "MISSING_ACCOUNT_CLASSIFICATION"),
+        (accounts_path, [*accounts, accounts[0]], "DUPLICATE_ACCOUNT_CLASSIFICATION"),
+        ((*accounts_path, 0, "kind"), "income", "ACCOUNT_KIND"),
+        (allocations_path, [a for a in allocations if a is not combined], "MISSING_CASH_ALLOCATION"),
+        (allocations_path, [*allocations, combined], "DUPLICATE_CASH_ALLOCATION"),
+        (allocations_path, [*allocations, zero_cash], "CASH_ALLOCATION_NOT_CASH"),
+        (allocations_path, [*allocations, dict(combined, postingIndex=0)], "CASH_ALLOCATION_NOT_CASH"),
+        (allocations_path, [*allocations, dict(combined, entryId="unknown-entry")], "UNKNOWN_CASH_POSTING"),
+        (allocations_path, [*allocations, dict(combined, postingIndex=3)], "UNKNOWN_CASH_POSTING"),
+        (parts, [], "CASH_ALLOCATION_PARTS"),
+        (parts, [dict(activity="operating", amount="100")] * 5, "LIMIT"),
+        (parts, [dict(activity="operating", amount="150"), dict(activity="operating", amount="350")],
+         "DUPLICATE_CASH_ACTIVITY"),
+        (parts, [dict(activity="operating", amount="501"), dict(activity="financing", amount="-1")],
+         "CASH_ALLOCATION_SIGN"),
+        (parts, [dict(activity="operating", amount="500"), dict(activity="financing", amount="0")],
+         "CASH_ALLOCATION_SIGN"),
+        (parts, [dict(activity="operating", amount="499")], "CASH_ALLOCATION_AMOUNT_MISMATCH"),
+        ((*parts, 0, "activity"), "income", "CASH_ACTIVITY"),
+        ((*parts, 0, "amount"), "0150", "AMOUNT"),
+        ((*parts, 0, "amount"), 150, "String expected"),
+        ((*allocations_path, transfer, "parts", 0, "activity"), "operating", "CASH_TRANSFER_UNBALANCED"),
     )
-    for path, value in mutations:
-        invalid = replace(request, path, value)
-        reject(core, invalid)
-        reject(core, dict(invalid, operation="checkStatements", result=expected))
+    for path, value, code in mutations:
+        reject_in_both_modes(core, replace(request, path, value), expected, code)
+    for value in (1.5, -1, 20000, True):
+        invalid = replace(request, (*combined_path, "postingIndex"), value)
+        reject_in_both_modes(core, invalid, expected, "POSTING_INDEX")
 
     raw = json.dumps(request)
-    for spelling in ("1.0", "10e-1"):
+    for spelling, is_integer in (("1.0", True), ("10e-1", True), ("1.0000000000000001", False)):
         reformatted = raw.replace('"postingIndex": 1', f'"postingIndex": {spelling}', 1)
+        assert reformatted != raw
         response = core.submit(reformatted)
-        assert response["ok"] is True and by_key(response["result"]) == by_key(expected), response
-    fractional = raw.replace('"postingIndex": 1', '"postingIndex": 1.0000000000000001', 1)
-    assert core.submit(fractional)["ok"] is False
+        if is_integer:
+            assert response["ok"] is True and by_key(response["result"]) == by_key(expected), response
+        else:
+            expect_rejection(response, "POSTING_INDEX")
 
 
 def verify_transfer_validation(core, request):
@@ -273,58 +301,71 @@ def verify_transfer_validation(core, request):
                      dict(id="outgoing", postings=postings("JPY", -10))]
     other_allocations = [allocation("incoming", 0, 10), allocation("outgoing", 0, -10)]
     reject(core, dict(request, input=dict(units=units, opening=[], entries=other_entries),
-                      reporting=dict(request["reporting"], cashAllocations=other_allocations)))
+                      reporting=dict(request["reporting"], cashAllocations=other_allocations)),
+           "CASH_TRANSFER_UNBALANCED")
 
     # An entry may contain several units, but transfer parts must cancel in each one.
     mixed_entries = [dict(id="mixed", postings=postings("JPY", 10) + postings("USD", -10))]
     mixed_allocations = [allocation("mixed", 0, 10), allocation("mixed", 2, -10)]
     reject(core, dict(request, input=dict(units=units, opening=[], entries=mixed_entries),
-                      reporting=dict(request["reporting"], cashAllocations=mixed_allocations)))
+                      reporting=dict(request["reporting"], cashAllocations=mixed_allocations)),
+           "CASH_TRANSFER_UNBALANCED")
 
 
-def verify_shapes_and_limits(core, request, expected):
-    check_request = dict(request, operation="checkStatements", result=expected)
-    for envelope, paths in (
-        (request, [(), ("input",), ("reporting",), ("reporting", "accounts", 0),
-                   ("reporting", "cashAllocations", 0), ("reporting", "cashAllocations", 0, "parts", 0)]),
-        (check_request, [("result",), ("result", "statements", 0),
-                         ("result", "statements", 0, "profitAndLoss"),
-                         ("result", "statements", 0, "profitAndLoss", "revenue"),
-                         ("result", "statements", 0, "profitAndLoss", "revenue", "lines", 0),
-                         ("result", "statements", 0, "balanceSheet"),
-                         ("result", "statements", 0, "cashFlow")]),
+def verify_shapes(core, request, expected):
+    candidate = check_request(request, expected)
+    unit = ("result", "statements", 0)
+    revenue = (*unit, "profitAndLoss", "revenue")
+    for envelope, fields in (
+        (request, [
+            ((), "input"),
+            (("input",), "opening"),
+            (("reporting",), "cashAllocations"),
+            (("reporting", "accounts", 0), "kind"),
+            (("reporting", "cashAllocations", 0), "postingIndex"),
+            (("reporting", "cashAllocations", 0, "parts", 0), "activity"),
+        ]),
+        (candidate, [
+            (("result",), "statements"),
+            (unit, "unit"),
+            ((*unit, "profitAndLoss"), "netIncome"),
+            (revenue, "total"),
+            ((*revenue, "lines", 0), "account"),
+            ((*unit, "balanceSheet"), "periodNetIncome"),
+            ((*unit, "cashFlow"), "closingCash"),
+        ]),
     ):
-        for path in paths:
+        for path, field in fields:
             excessive = copy.deepcopy(envelope)
             at(excessive, path)["unexpected"] = "0"
-            reject(core, excessive)
+            reject(core, excessive, "FIELDS")
             incomplete = copy.deepcopy(envelope)
-            target = at(incomplete, path)
-            del target[next(iter(target))]
-            reject(core, incomplete)
+            del at(incomplete, path)[field]
+            reject(core, incomplete, "FIELDS")
 
-    reject(core, dict(request, result=expected))
-    reject(core, dict(request, operation="checkStatements"))
-    reject(core, replace(check_request, ("result", "statements", 0, "cashFlow", "operating"), "-0"))
-    reject(core, replace(check_request, ("result", "statements", 0, "cashFlow", "operating"), "1" * 1025))
-
+    reject(core, dict(request, result=expected), "FIELDS")
+    reject(core, dict(request, operation="checkStatements"), "FIELDS")
     unbalanced = replace(request, ("input", "entries", 0, "postings", 1, "unit"), "USD")
-    reject(core, unbalanced)
-    reject(core, dict(unbalanced, operation="checkStatements", result=expected))
+    reject_in_both_modes(core, unbalanced, expected, "UNBALANCED_ENTRY")
+
+
+def verify_limits(core, request, expected):
+    statement_request = check_request(request, expected)
+    amount_path = ("result", "statements", 0, "cashFlow", "operating")
+    reject(core, replace(statement_request, amount_path, "-0"), "AMOUNT")
+    reject(core, replace(statement_request, amount_path, "1" * 1025), "AMOUNT")
 
     # Each section fits independently, but the candidate has a combined line budget.
     candidate = copy.deepcopy(expected)
     for statement in candidate["statements"]:
-        for report in (statement["profitAndLoss"], statement["balanceSheet"]):
-            for value in report.values():
-                if isinstance(value, dict):
-                    value["lines"] = []
+        for item in sections(statement):
+            item["lines"] = []
     balance_sheet = candidate["statements"][0]["balanceSheet"]
     balance_sheet["assets"]["lines"] = [dict(account="cash", amount="0")] * 10000
     balance_sheet["liabilities"]["lines"] = [dict(account="loan", amount="0")] * 10000
     check(core, request, candidate, valid=False)
     balance_sheet["liabilities"]["lines"].append(dict(account="payroll-payable", amount="0"))
-    reject(core, dict(request, operation="checkStatements", result=candidate))
+    reject(core, check_request(request, candidate), "LIMIT")
 
     # Individually bounded lines can produce a section total outside the wire amount limit.
     amount = "9" * 1023
@@ -337,8 +378,7 @@ def verify_shapes_and_limits(core, request, expected):
         accounts.extend([dict(account=asset, kind="asset"), dict(account=capital, kind="equity")])
     oversized = dict(request, input=dict(units=request["input"]["units"], opening=opening, entries=[]),
                      reporting=dict(accounts=accounts, cashAllocations=[]))
-    reject(core, oversized)
-    reject(core, dict(oversized, operation="checkStatements", result=expected))
+    reject_in_both_modes(core, oversized, expected, "LIMIT_RESULT")
 
 
 def main():
@@ -354,7 +394,8 @@ def main():
     verify_mismatches(core, request, expected)
     verify_reporting_validation(core, request, expected)
     verify_transfer_validation(core, request)
-    verify_shapes_and_limits(core, request, expected)
+    verify_shapes(core, request, expected)
+    verify_limits(core, request, expected)
     print(f"Statement tests passed with {core.calls} Core calls.")
 
 
