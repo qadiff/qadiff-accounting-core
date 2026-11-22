@@ -2,6 +2,17 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-22 · Gross turnover and ledger diagnostics
+
+| Check | Observed result |
+|---|---|
+| `lake build`, `lake exe core-tests` | Passed, including a same-account test with debit, credit, zero and a posting in a different unit. |
+| Proof audit and fresh kernel replay | All 20 public theorem assumptions passed the audit. `lake env leanchecker --fresh AccountingCore` passed. |
+| Executable comparison with `ed62ad2` | 282 responses matched byte for byte. Both builds passed the updated 152 ledger calls, 114 statement calls and 16 schema examples and boundaries. The ledger calls cover independent signed balances and carry-forward for 40 generated books. |
+| Test mutation checks | Isolated builds confirmed that the tests detect omitted carry-forward and diagnostics that merge the same account across units. |
+| C# integration | The existing Tools demo passed its ledger and linked-statement checks against the refactored binary. |
+| Local timing | For one synthetic 5,000-posting, 3,001-row book, the median elapsed time across six alternating runs per build was 0.397 s to 0.175 s for calculation and 0.454 s to 0.181 s for a check with one wrong closing amount. Timing includes local process and JSON overhead. |
+
 ## 2026-11-22 · Shared trial balance and test refactoring
 
 | Check | Observed result |
@@ -44,5 +55,5 @@ The test seed is fixed in the protocol test. All examples use synthetic data. Na
 - No Linux/Windows executable has been built or run locally. The proposed hosted CI matrix has not run.
 - No hosted CI, signed release, source attestation, registry package, external audit or external adopter is claimed.
 - No universal theorem about the C# implementation or JSON/parser-schema correspondence is claimed.
-- No database/API/E2E, posting concurrency, production recovery, jurisdictional compliance, source completeness or throughput verification is performed by this project.
+- No database/API/E2E, posting concurrency, production recovery, jurisdictional compliance, source completeness or production throughput verification is performed by this project.
 - Generic closing-transfer and rounding-allocation extensions remain proposals in the guarantee table.

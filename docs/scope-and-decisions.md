@@ -1,5 +1,11 @@
 # Scope and decisions
 
+## 2026-11-22 Gross turnover and ledger diagnostics
+
+- Compute both sides of journal turnover in one traversal per account and unit. Keep the separate `debits` and `credits` functions and expose the closing identity with signed movement as `row_closing_eq_opening_add_net`.
+- Index rows only for ledger mismatch diagnostics. The verdict still uses the proved permutation comparison. Diagnostic order follows the reference rows.
+- Derive expected closing balances directly from signed postings in the Python oracle. Compare rows and carry-forward amounts for both the initial and empty following periods.
+
 ## 2026-11-22 Shared trial balance and focused rejection tests
 
 - Use the trial-balance rows for statement projection and construct the ledger result separately. Keep the existing Lean entry point for callers that already have a ledger result.

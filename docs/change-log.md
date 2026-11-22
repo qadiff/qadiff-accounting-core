@@ -1,5 +1,11 @@
 # Change log
 
+## Turnover and ledger checker refactoring — 2026-11-22
+
+- Compute gross debit and credit together for each key and derive closing from those totals. Prove agreement with the posting sums and with opening plus signed movement.
+- Group candidate rows by account and unit for mismatch diagnostics, while preserving the reference report's diagnostic order.
+- Check the full calculated result against independent signed sums. Exercise mixed-sign openings, compound journals and incorrect carry-forward amounts.
+
 ## Refactoring — 2026-11-22
 
 - Share validated trial-balance rows between ledger and statement operations. Build carry-forward records only when producing or checking a ledger result.

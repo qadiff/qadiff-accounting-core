@@ -1,8 +1,10 @@
 import AccountingCore
 
 #print axioms AccountingCore.net_append
+#print axioms AccountingCore.turnover_eq_posting_sums
 #print axioms AccountingCore.net_eq_debits_sub_credits
 #print axioms AccountingCore.row_closing_equation
+#print axioms AccountingCore.row_closing_eq_opening_add_net
 #print axioms AccountingCore.debits_nonnegative
 #print axioms AccountingCore.credits_nonnegative
 #print axioms AccountingCore.journal_balance

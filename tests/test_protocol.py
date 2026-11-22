@@ -9,24 +9,30 @@ from collections import defaultdict
 from core_process import CoreProcess, DEFAULT_BINARY, ROOT, expect_rejection, expect_verdict
 
 
+def posting_key(posting):
+    return posting["account"], posting["unit"]
+
+
 def oracle(data):
-    rows = defaultdict(lambda: [0, 0, 0])
-    for p in data["opening"]:
-        rows[p["account"], p["unit"]][0] += int(p["amount"])
+    opening_by_key = {posting_key(p): int(p["amount"]) for p in data["opening"]}
+    journal = defaultdict(list)
     for entry in data["entries"]:
         for p in entry["postings"]:
-            amount = int(p["amount"])
-            totals = rows[p["account"], p["unit"]]
-            totals[1] += max(amount, 0)
-            totals[2] += max(-amount, 0)
-    result, carry = [], []
-    for (account, unit), (opening, debit, credit) in rows.items():
-        closing = opening + debit - credit
-        result.append(dict(account=account, unit=unit, opening=str(opening), debit=str(debit),
-                           credit=str(credit), closing=str(closing)))
+            journal[posting_key(p)].append(int(p["amount"]))
+    rows, carry = [], []
+    for key in sorted(opening_by_key.keys() | journal.keys()):
+        account, unit = key
+        opening = opening_by_key.get(key, 0)
+        amounts = journal.get(key, ())
+        debit = sum(n for n in amounts if n > 0)
+        credit = -sum(n for n in amounts if n < 0)
+        # Check closing independently of how the model derives it from turnover.
+        closing = opening + sum(amounts)
+        rows.append(dict(account=account, unit=unit, opening=str(opening), debit=str(debit),
+                         credit=str(credit), closing=str(closing)))
         if closing:
             carry.append(dict(account=account, unit=unit, amount=str(closing)))
-    return dict(rows=result, carryForward=carry)
+    return dict(rows=rows, carryForward=carry)
 
 
 def calculate(core, data):
@@ -35,8 +41,8 @@ def calculate(core, data):
     return response["result"]
 
 
-def check(core, data, result, *, valid):
-    expect_verdict(core.request("check", data, result), valid=valid)
+def check(core, data, result, *, valid, errors=None):
+    expect_verdict(core.request("check", data, result), valid=valid, errors=errors)
 
 
 def verify_result_comparison(core, sample, expected):
@@ -51,17 +57,24 @@ def verify_result_comparison(core, sample, expected):
     changed_closing["rows"][1]["closing"] = str(int(changed_closing["rows"][1]["closing"]) - 1)
     check(core, sample, changed_closing, valid=False)
 
-    changed_turnover = copy.deepcopy(expected)
-    row = changed_turnover["rows"][0]
-    row["debit"] = str(int(row["debit"]) + 7)
-    row["credit"] = str(int(row["credit"]) + 7)
-    check(core, sample, changed_turnover, valid=False)
+    # The USD row for the same account must remain unaffected by the JPY diagnostic.
+    rows = expected["rows"]
+    row = next(row for row in rows if posting_key(row) == ("cash", "JPY"))
+    changed_turnover = dict(row, debit=str(int(row["debit"]) + 7), credit=str(int(row["credit"]) + 7))
+    changed_rows = [changed_turnover if item is row else item for item in rows]
+    check(core, sample, dict(expected, rows=changed_rows), valid=False, errors=["ROW_VALUE:cash:JPY"])
 
-    for name, items in expected.items():
-        check(core, sample, {**expected, name: [*items, items[0]]}, valid=False)
-        check(core, sample, {**expected, name: items[:-1]}, valid=False)
+    for changed in ([*rows, row], [item for item in rows if item is not row]):
+        check(core, sample, dict(expected, rows=changed), valid=False,
+              errors=["ROW_CARDINALITY:cash:JPY"])
+
+    carry = expected["carryForward"]
+    changed_amount = dict(carry[0], amount=str(int(carry[0]["amount"]) + 1))
+    for changed in ([*carry, carry[0]], carry[1:], [changed_amount, *carry[1:]]):
+        check(core, sample, dict(expected, carryForward=changed), valid=False,
+              errors=["CARRY_FORWARD_MISMATCH"])
     extra_row = dict(account="unused", unit="JPY", opening="0", debit="0", credit="0", closing="0")
-    check(core, sample, {**expected, "rows": [*expected["rows"], extra_row]}, valid=False)
+    check(core, sample, dict(expected, rows=[*rows, extra_row]), valid=False, errors=["EXTRA_ROW"])
 
 
 def verify_input_validation(core, sample, expected):
@@ -138,32 +151,38 @@ def verify_request_limits(core, sample):
     assert response["ok"] is False and response["error"] == "LIMIT: calculate request exceeds 16 MiB", response
 
 
-def by_key(records):
-    return sorted(records, key=lambda record: (record["account"], record["unit"]))
+def sorted_result(result):
+    return {name: sorted(records, key=posting_key) for name, records in result.items()}
+
+
+def balanced_postings(rng, unit, accounts):
+    amounts = [rng.randrange(-10**60, 10**60) for _ in accounts[:-1]]
+    amounts.append(-sum(amounts))
+    return [dict(account=account, unit=unit, amount=str(amount)) for account, amount in zip(accounts, amounts)]
 
 
 def verify_generated_books(core):
     rng = random.Random(20261114)
+    units = [dict(id="JPY", scale=0), dict(id="USD", scale=2)]
+    accounts = ["cash", "bank", "capital", "sales", "expense"]
     for _ in range(40):
-        data = dict(units=[dict(id="JPY", scale=0), dict(id="USD", scale=2)], opening=[], entries=[])
+        opening = [p for unit in units for p in balanced_postings(rng, unit["id"], ["cash", "capital"])]
+        entries = []
         for n in range(rng.randrange(1, 12)):
-            unit = rng.choice(["JPY", "USD"])
-            amount = rng.randrange(0, 10**60)
-            postings = [
-                dict(account=rng.choice(["cash", "bank", "expense"]), unit=unit, amount=str(amount)),
-                dict(account=rng.choice(["capital", "sales", "cash"]), unit=unit, amount=str(-amount)),
-            ]
-            data["entries"].append(dict(id=f"entry-{n}", postings=postings))
+            unit = rng.choice(units)["id"]
+            journal_accounts = rng.choices(accounts, k=rng.randrange(2, 6))
+            entries.append(dict(id=f"entry-{n}", postings=balanced_postings(rng, unit, journal_accounts)))
 
+        data = dict(units=units, opening=opening, entries=entries)
         expected = oracle(data)
         check(core, data, expected, valid=True)
         actual = calculate(core, data)
-        assert by_key(actual["rows"]) == by_key(expected["rows"]), data
+        assert sorted_result(actual) == sorted_result(expected), data
 
-        # An empty next period preserves the carried balances.
-        next_period = dict(units=data["units"], opening=actual["carryForward"], entries=[])
+        # An empty next period starts at the carried balances and has zero turnover.
+        next_period = dict(units=units, opening=actual["carryForward"], entries=[])
         following = calculate(core, next_period)
-        assert by_key(following["carryForward"]) == by_key(actual["carryForward"]), data
+        assert sorted_result(following) == sorted_result(oracle(next_period)), next_period
 
 
 def main():

@@ -6,7 +6,7 @@ namespace AccountingCore
 structure Key where
   account : String
   unit : String
-  deriving Repr, BEq, DecidableEq, Inhabited
+  deriving Repr, BEq, DecidableEq, Inhabited, Hashable
 
 structure UnitDef where
   id : String
@@ -46,13 +46,19 @@ def net : List Posting → Key → Int
   | [], _ => 0
   | p :: ps, k => (if p.key = k then p.amount else 0) + net ps k
 
-def debits : List Posting → Key → Int
-  | [], _ => 0
-  | p :: ps, k => (if p.key = k ∧ 0 < p.amount then p.amount else 0) + debits ps k
+/-- Gross debit and credit for one account and unit. -/
+def turnover : List Posting → Key → Int × Int
+  | [], _ => (0, 0)
+  | p :: ps, k =>
+    let totals := turnover ps k
+    if p.key = k then
+      if 0 < p.amount then (totals.1 + p.amount, totals.2)
+      else (totals.1, totals.2 - p.amount)
+    else totals
 
-def credits : List Posting → Key → Int
-  | [], _ => 0
-  | p :: ps, k => (if p.key = k ∧ p.amount < 0 then -p.amount else 0) + credits ps k
+def debits (ps : List Posting) (k : Key) : Int := (turnover ps k).1
+
+def credits (ps : List Posting) (k : Key) : Int := (turnover ps k).2
 
 def unitTotal : List Posting → String → Int
   | [], _ => 0
@@ -70,9 +76,8 @@ def keys (i : Input) : List Key := postingKeys (i.opening ++ movements i)
 
 private def rowFrom (opening journal : List Posting) (k : Key) : Row :=
   let openingBalance := net opening k
-  { key := k, opening := openingBalance,
-    debit := debits journal k, credit := credits journal k,
-    closing := openingBalance + net journal k }
+  let (debit, credit) := turnover journal k
+  { key := k, opening := openingBalance, debit, credit, closing := openingBalance + debit - credit }
 
 /-- The reference meaning of a row, before choosing any efficient storage representation. -/
 def rowFor (i : Input) (k : Key) : Row :=

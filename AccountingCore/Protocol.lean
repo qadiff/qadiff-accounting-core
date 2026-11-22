@@ -66,14 +66,18 @@ def resultJson (r : Result) : Json := Json.mkObj
   [("rows", toJson (r.rows.map rowJson)), ("carryForward", toJson (r.carryForward.map postingJson))]
 
 private def diagnostics (expected r : Result) : Array String := Id.run do
+  let candidateRows := r.rows.foldl (fun (rows : Std.HashMap Key (List Row)) row =>
+    rows.insert row.key (row :: rows.getD row.key [])) {}
+  let mut expectedKeys : Std.HashSet Key := {}
   let mut errors := #[]
   for row in expected.rows do
-    match r.rows.filter (fun x => x.key == row.key) with
+    expectedKeys := expectedKeys.insert row.key
+    match candidateRows.getD row.key [] with
     | [found] =>
       if found != row then
         errors := errors.push s!"ROW_VALUE:{row.key.account}:{row.key.unit}"
     | _ => errors := errors.push s!"ROW_CARDINALITY:{row.key.account}:{row.key.unit}"
-  if r.rows.any (fun row => !(expected.rows.any fun x => x.key == row.key)) then
+  if r.rows.any (fun row => !expectedKeys.contains row.key) then
     errors := errors.push "EXTRA_ROW"
   if !(decide (r.carryForward.Perm expected.carryForward)) then
     errors := errors.push "CARRY_FORWARD_MISMATCH"

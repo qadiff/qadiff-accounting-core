@@ -8,34 +8,54 @@ theorem net_append (a b : List Posting) (k : Key) :
   | nil => simp [net]
   | cons p ps ih => simp only [List.cons_append, net, ih]; omega
 
+theorem turnover_eq_posting_sums (ps : List Posting) (k : Key) :
+    turnover ps k =
+      ((ps.map (fun p => if p.key = k ∧ 0 < p.amount then p.amount else 0)).sum,
+       (ps.map (fun p => if p.key = k ∧ p.amount < 0 then -p.amount else 0)).sum) := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    by_cases hk : p.key = k
+    · by_cases hp : 0 < p.amount <;> by_cases hn : p.amount < 0 <;>
+        simp [turnover, hk, hp, hn, ih] <;> omega
+    · simp [turnover, hk, ih]
+
 theorem net_eq_debits_sub_credits (ps : List Posting) (k : Key) :
     net ps k = debits ps k - credits ps k := by
   induction ps with
-  | nil => simp [net, debits, credits]
+  | nil => rfl
   | cons p ps ih =>
-    simp only [net, debits, credits]
     by_cases hk : p.key = k
-    · simp only [hk, true_and, ite_true]
-      split <;> split <;> omega
-    · simp [hk, ih]
+    · by_cases hp : 0 < p.amount <;>
+        simp [net, debits, credits, turnover, hk, hp] at ih ⊢ <;> omega
+    · simpa [net, debits, credits, turnover, hk] using ih
 
 theorem row_closing_equation (i : Input) (k : Key) :
     (rowFor i k).closing =
-      (rowFor i k).opening + (rowFor i k).debit - (rowFor i k).credit := by
-  change net i.opening k + net (movements i) k =
-    net i.opening k + debits (movements i) k - credits (movements i) k
-  have h := net_eq_debits_sub_credits (movements i) k
+      (rowFor i k).opening + (rowFor i k).debit - (rowFor i k).credit :=
+  rfl
+
+theorem row_closing_eq_opening_add_net (i : Input) (k : Key) :
+    (rowFor i k).closing = net i.opening k + net (movements i) k := by
+  change net i.opening k + debits (movements i) k - credits (movements i) k =
+    net i.opening k + net (movements i) k
+  rw [net_eq_debits_sub_credits (movements i) k]
   omega
 
-theorem debits_nonnegative (ps : List Posting) (k : Key) : 0 ≤ debits ps k := by
+private theorem turnover_nonnegative (ps : List Posting) (k : Key) :
+    0 ≤ (turnover ps k).1 ∧ 0 ≤ (turnover ps k).2 := by
   induction ps with
-  | nil => simp [debits]
-  | cons p ps ih => simp only [debits]; split <;> omega
+  | nil => simp [turnover]
+  | cons p ps ih =>
+    by_cases hk : p.key = k
+    · by_cases hp : 0 < p.amount <;> simp [turnover, hk, hp] <;> omega
+    · simpa [turnover, hk] using ih
 
-theorem credits_nonnegative (ps : List Posting) (k : Key) : 0 ≤ credits ps k := by
-  induction ps with
-  | nil => simp [credits]
-  | cons p ps ih => simp only [credits]; split <;> omega
+theorem debits_nonnegative (ps : List Posting) (k : Key) : 0 ≤ debits ps k :=
+  (turnover_nonnegative ps k).1
+
+theorem credits_nonnegative (ps : List Posting) (k : Key) : 0 ≤ credits ps k :=
+  (turnover_nonnegative ps k).2
 
 theorem unitTotal_append (a b : List Posting) (u : String) :
     unitTotal (a ++ b) u = unitTotal a u + unitTotal b u := by

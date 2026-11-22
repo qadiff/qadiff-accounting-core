@@ -12,6 +12,7 @@ def sample : Input :=
 #guard (rowFor sample cash).closing == 130
 #guard (rowFor sample cash).debit == 30
 #guard (rowFor sample sales).credit == 30
+#guard turnover [⟨cash, 20⟩, ⟨cash, -5⟩, ⟨cash, 0⟩, ⟨⟨"cash", "USD"⟩, 99⟩] cash == (20, 5)
 
 private def sampleResult := calculate sample
 #guard checkResult sample sampleResult
