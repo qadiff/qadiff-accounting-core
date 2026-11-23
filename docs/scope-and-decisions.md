@@ -1,5 +1,11 @@
 # Scope and decisions
 
+## 2026-11-23 Exact rates and rounding
+
+- Add version 1 operations for applying and checking one exact rate. Keep source and target scales explicit. The operation produces the exact fraction and rounds once at the target scale.
+- Model floor, ceiling, toward zero, away from zero and nearest with halfway cases away from zero. Prove exactness, directed intervals, tie behavior, negation and error bounds, and check the native binary against an independent Fraction model.
+- The caller chooses the rate, groups of amounts and accounting policy. Keep the ledger interface on stated minor units.
+
 ## 2026-11-22 Gross turnover and ledger diagnostics
 
 - Compute both sides of journal turnover in one traversal per account and unit. Keep the separate `debits` and `credits` functions and expose the closing identity with signed movement as `row_closing_eq_opening_add_net`.

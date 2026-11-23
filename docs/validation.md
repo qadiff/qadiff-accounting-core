@@ -2,6 +2,15 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-23 · Exact rate application
+
+| Check | Observed result |
+|---|---|
+| `lake build` and `lake exe core-tests` | Passed, including exact multiplication and negative ties. |
+| Proof audit and fresh kernel replay | The standard-axiom audit passed for 31 public theorems, including 11 about rate rounding and checking. `lake env leanchecker --fresh AccountingCore` passed. |
+| `python3 tests/test_rates.py` | 199 native calls passed against an independent Python `Fraction` model. Cases cover all five rounding modes, both signs, ties, target scales 0, 4 and 18, large amounts, direct rounding and changes to each candidate result field. |
+| Ledger, statement and schema checks | 152 ledger calls, 114 statement calls, seven executable schema examples and 18 schema boundary cases passed. |
+
 ## 2026-11-22 · Gross turnover and ledger diagnostics
 
 | Check | Observed result |

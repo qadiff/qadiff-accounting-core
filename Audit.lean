@@ -20,3 +20,14 @@ import AccountingCore
 #print axioms AccountingCore.statement_cash_flow_reconciles
 #print axioms AccountingCore.statements_checker_sound
 #print axioms AccountingCore.statements_checker_complete
+#print axioms AccountingCore.round_rational_exact
+#print axioms AccountingCore.round_rational_floor
+#print axioms AccountingCore.round_rational_ceiling
+#print axioms AccountingCore.round_rational_toward_zero
+#print axioms AccountingCore.round_rational_away_from_zero
+#print axioms AccountingCore.round_rational_error
+#print axioms AccountingCore.round_rational_nearest
+#print axioms AccountingCore.round_rational_half_tie
+#print axioms AccountingCore.round_rational_negation
+#print axioms AccountingCore.calculated_rate_preserves_scale
+#print axioms AccountingCore.check_rate_correct

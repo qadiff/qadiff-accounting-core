@@ -8,7 +8,7 @@ A request explicitly defines `units = [{id, scale}]`. An amount `n` means `n × 
 
 Each unit id has exactly one definition in the snapshot. Every posting refers to a defined unit. Core performs no conversion or scale inference. Two different units never balance each other, even if their integer amounts cancel.
 
-All amounts are signed Lean `Int` values, serialized as canonical base-10 **strings**. Positive is debit; negative is credit; zero is allowed. Strings avoid JavaScript/JSON-number precision loss and locale-dependent decimal parsing. No floats or rounding occur in the model.
+Ledger amounts are signed Lean `Int` values, serialized as canonical base-10 **strings**. Positive is debit, negative is credit, and zero is allowed. Strings preserve precision across callers, and the ledger sums amounts in their declared units. Rate operations in §9 produce amounts at an explicitly requested scale.
 
 The transport accepts at most 1024 characters per amount and scales with exact integer values from 0 to 18. All operations reject a snapshot with `LIMIT_RESULT` if a reference amount would exceed 1024 characters. Successful outputs fit the amount representation used by the checker and the opening parser. `Int` arithmetic is exact within this supported input domain. Identifiers have 1..128 characters. Space, tab, line feed, vertical tab, form feed and carriage return are forbidden at either edge. Core preserves the exact spelling and case.
 
@@ -117,3 +117,23 @@ The CS is a direct-cash summary at the net activity level. Formal direct-method 
 Send `{protocolVersion:1, operation:"calculateStatements", input, reporting}`. A successful response has `{protocolVersion:1, ok:true, result}`. To check a candidate, send `{protocolVersion:1, operation:"checkStatements", input, reporting, result}`. The result can be from Core or an independent implementation. The check returns the same verdict envelope as `check` and compares every account line, subtotal and linked total. Ordering of units and lines is ignored while multiplicity is preserved.
 
 The two reporting arrays have at most 20000 records each. An allocation has one to four parts. The statement result has at most 100 unit reports and 20000 account lines in total. The byte and amount limits from §§1 and 5 also apply. The [v1 request schema](../contracts/v1.schema.json) covers wire shapes. Cross-record coverage, allocation and calculation checks are enforced by Core.
+
+## 9. Exact rate application and rounding
+
+`calculateRate` takes an amount and a dimensionless rate. `checkRate` compares a candidate against the same inputs and rounding rule. These are additive protocol v1 operations.
+
+The input object is `{amount, sourceScale, numerator, denominator, rounding: {mode, scale}}`. The source amount means `amount / 10^sourceScale`. The rate is the signed fraction `numerator / denominator` with a strictly positive denominator. Amount, numerator, and denominator are canonical integer strings. Both scales are whole numbers from 0 to 18. A target scale of 4 retains four fractional digits and rounds using the full remainder from the fifth digit onwards. A scale of 0 rounds to whole units.
+
+Compute the exact fraction `N / D` in the original unit with `N = amount * numerator` and `D = denominator * 10^sourceScale`. Multiply this exact result by `10^scale`, then round once to an integer. The result is `{amount, scale, exactNumerator, exactDenominator}` with `amount` at the target scale and the unreduced `N` and `D` as the exact fraction. For example, applying 2.12345% to 12,320 with the target scale 4 yields `amount: "2616090"` (261.6090) and the exact fraction 2616090400/10000000. [Executable example](../examples/calculate-rate.json)
+
+| Mode | Rule | Example 1.25 at scale 1 | Example −1.25 at scale 1 |
+|---|---|---:|---:|
+| `floor` | Toward negative infinity | 1.2 | −1.3 |
+| `ceiling` | Toward positive infinity | 1.3 | −1.2 |
+| `towardZero` | Toward zero | 1.2 | −1.2 |
+| `awayFromZero` | Away from zero | 1.3 | −1.3 |
+| `halfAwayFromZero` | Nearest, with halfway cases away from zero | 1.3 | −1.3 |
+
+`checkRate` accepts the standard `{protocolVersion:1, operation:"checkRate", input, result}` request. All four result fields must match the representation above. A well-formed mismatch returns `valid:false` with `RATE_MISMATCH`. The request limits in §5 and the 1024-character limits on each integer string in §1 apply to input and output.
+
+Lean proves exactness when divisible, the directed intervals, the sign reflection and tie rule, and the error bounds for a positive denominator. The error is strictly less than one target unit for all modes and at most half a target unit for the nearest mode. Callers select the rate, target scale, and which amounts or totals to submit. A posting uses the amount at the scale declared for its unit.

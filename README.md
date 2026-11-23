@@ -11,6 +11,8 @@ Two consumption modes share one versioned contract:
 
 For linked financial statements, use `calculateStatements` and `checkStatements` with explicit account and cash activity classifications. The three statements share the period's ledger and reconcile net income and closing cash. [Statement specification](docs/SPEC.md#8-linked-financial-statements)
 
+Use `calculateRate` and `checkRate` for exact rate application with an explicit rounding mode and target scale. The result includes the rounded amount and its exact fraction before rounding. [Rate specification](docs/SPEC.md#9-exact-rate-application-and-rounding)
+
 ```mermaid
 flowchart LR
   A[External app] -->|input| I[Lean calculate]
@@ -36,10 +38,12 @@ Install the toolchain from `lean-toolchain` using your normal Lean setup, then:
 lake build
 .lake/build/bin/accounting-core < examples/calculate.json
 .lake/build/bin/accounting-core < examples/calculate-statements.json
+.lake/build/bin/accounting-core < examples/calculate-rate.json
 lake exe core-tests
 python3 scripts/check_proofs.py
 python3 tests/test_protocol.py
 python3 tests/test_statements.py
+python3 tests/test_rates.py
 ```
 
 The optional schema-conformance check uses `jsonschema` from `requirements-dev.txt`:
@@ -53,7 +57,7 @@ See [protocol schema](contracts/v1.schema.json) and [protocol details](docs/SPEC
 
 ## Verification claims
 
-Lean checks the arithmetic and statement relationships in [Proofs.lean](AccountingCore/Proofs.lean) and [Statements.lean](AccountingCore/Statements.lean). [Audit.lean](Audit.lean) prints the transitive axioms of the public guarantee theorems. CI rejects proof warnings and an audit dependency outside Lean's standard `propext`, `Classical.choice`, and `Quot.sound` axioms.
+Lean checks the arithmetic, statement relationships, and rounding properties. The proof audit prints the transitive axioms of the public guarantee theorems. CI rejects proof warnings and restricts theorem dependencies to Lean's standard `propext`, `Classical.choice`, and `Quot.sound` axioms. [Ledger proofs](AccountingCore/Proofs.lean) · [Statements](AccountingCore/Statements.lean) · [Rounding](AccountingCore/Rate.lean) · [Audit](Audit.lean)
 
 The checker recomputes the reference meaning. It is **not a second independently authored accounting algorithm**. Passing it establishes agreement for the supplied snapshot; it is not a universal proof of an arbitrary C# program. The [guarantee table](docs/guarantees.md) distinguishes proofs, executable checks and unimplemented proposals.
 

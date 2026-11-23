@@ -1,4 +1,5 @@
 import AccountingCore
+import AccountingCore.RateProtocol
 import AccountingCore.StatementProtocol
 
 namespace AccountingCore.Protocol
@@ -86,17 +87,32 @@ private def diagnostics (expected r : Result) : Array String := Id.run do
 private def checkResponse (valid : Bool) (mismatches : Unit → Array String) : Json :=
   envelope true [("valid", toJson valid), ("errors", toJson (if valid then #[] else mismatches ()))]
 
+private def handleRate (j : Json) (shouldCheck : Bool) : Except String Json := do
+  fields j (["protocolVersion", "operation", "input"] ++ if shouldCheck then ["result"] else [])
+  let input ← readField j "input" parseRateInput
+  let expected := calculateRate input
+  ensureRateAmounts expected
+  if shouldCheck then
+    let actual ← readField j "result" parseRateResult
+    return checkResponse (checkRateAgainst expected actual) (fun _ => #["RATE_MISMATCH"])
+  else
+    return envelope true [("result", rateResultJson expected)]
+
 private def handle (j : Json) (requestBytes : Nat) : Except String Json := do
   let versionError := "PROTOCOL_VERSION: expected 1"
   let version ← naturalUpTo (← j.getObjVal? "protocolVersion") protocolVersion versionError
   ensure (version == protocolVersion) versionError
   let operation ← (← j.getObjVal? "operation").getStr?
+  if operation == "calculateRate" || operation == "checkRate" then
+    unless operation == "checkRate" do
+      ensure (requestBytes ≤ maxCalculateRequestBytes) "LIMIT: calculateRate request exceeds 16 MiB"
+    return ← handleRate j (operation == "checkRate")
   let (shouldCheck, shouldReport) ← match operation with
     | "calculate" => pure (false, false)
     | "check" => pure (true, false)
     | "calculateStatements" => pure (false, true)
     | "checkStatements" => pure (true, true)
-    | _ => throw "OPERATION: expected calculate, check, calculateStatements, or checkStatements"
+    | _ => throw "OPERATION: expected calculate, check, calculateStatements, checkStatements, calculateRate, or checkRate"
   unless shouldCheck do
     ensure (requestBytes ≤ maxCalculateRequestBytes) s!"LIMIT: {operation} request exceeds 16 MiB"
   let reportingFields := if shouldReport then ["reporting"] else []

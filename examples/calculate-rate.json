@@ -1,0 +1,11 @@
+{
+  "protocolVersion": 1,
+  "operation": "calculateRate",
+  "input": {
+    "amount": "12320",
+    "sourceScale": 0,
+    "numerator": "212345",
+    "denominator": "10000000",
+    "rounding": { "mode": "halfAwayFromZero", "scale": 4 }
+  }
+}

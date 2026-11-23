@@ -1,5 +1,11 @@
 # Change log
 
+## Exact rates and rounding — 2026-11-23
+
+- Add `calculateRate` and `checkRate` with canonical exact fractions, scales from 0 to 18 and five explicit rounding modes.
+- Prove rounding bounds, exactness, sign reflection, halfway behavior, scale preservation and the rate checker's exact comparison.
+- Add the rate JSON example and native, schema and independent Fraction tests.
+
 ## Turnover and ledger checker refactoring — 2026-11-22
 
 - Compute gross debit and credit together for each key and derive closing from those totals. Prove agreement with the posting sums and with opening plus signed movement.

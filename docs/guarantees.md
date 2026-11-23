@@ -4,7 +4,7 @@ Status labels are deliberately separate: **proved** means a named Lean theorem w
 
 | ID | Exact scope | Evidence in 0.1.0 | Boundary |
 |---|---|---|---|
-| G01 | Monetary arithmetic uses exact signed integer minor units | `Int` model; tested beyond Int64 in Python/C# | Protocol length/scale limits apply; no FX or rounding |
+| G01 | Ledger arithmetic uses exact signed integer minor units | `Int` model; tested beyond Int64 in Python/C# | Caller declares the amount and scale. Protocol length and scale limits apply. |
 | G02 | A unit has one explicit scale; unknown/duplicate units are rejected; units cannot offset each other | Executable input validation, schema boundary cases and rejection tests | Unit names/scale choices come from the caller |
 | G03 | Balanced opening and individually balanced entries remain balanced in each unit | **Proved** `journal_balance`, `opening_plus_journal_balance`; tested admission gate | The theorem assumes balance; JSON validation is tested, not proved |
 | G04 | Gross debit and credit equal their respective posting sums. Closing equals opening plus signed movement and opening plus debit minus credit | **Proved** `turnover_eq_posting_sums`, `net_eq_debits_sub_credits`, `row_closing_equation`, `row_closing_eq_opening_add_net`, `debits_nonnegative`, `credits_nonnegative` | The caller chooses the account and unit |
@@ -19,6 +19,9 @@ Status labels are deliberately separate: **proved** means a named Lean theorem w
 | G13 | The P&L period result flows into reported equity. CS closing cash equals BS cash | **Proved by construction** `statement_profit_links_to_equity` and `statement_cash_links_to_balance_sheet`. Native and C# integration tests | Includes the caller's cash accounts only. Reported equity is a presentation calculation |
 | G14 | Opening cash plus the three activity totals equals closing cash if those activities equal the signed cash-account movement | **Proved** `statement_cash_flow_reconciles`. Executable checks cover allocation coverage, split amounts, transfers and cash reconciliation | The theorem assumes full activity reconciliation. Activity choice belongs to the caller |
 | G15 | Statement checker accepts exactly the reference after ordering by unit and account | **Proved** `statements_checker_sound` and `statements_checker_complete`. Tests cover reordering, missing, extra, duplicate and altered data | Parser, bounds and runtime have executable evidence. The checker establishes agreement under the supplied classifications |
+| G16 | Rounding an exact fraction with a positive denominator obeys the selected direction and preserves divisible values | **Proved** `round_rational_exact`, `round_rational_floor`, `round_rational_ceiling`, `round_rational_toward_zero`, and `round_rational_away_from_zero` | Caller supplies the rate and target scale. |
+| G17 | All modes have error below one output unit. Nearest has error at most half a unit and ties away from zero. Negation swaps floor with ceiling and preserves the other rules. | **Proved** `round_rational_error`, `round_rational_nearest`, `round_rational_half_tie`, and `round_rational_negation`. Independent Python Fraction tests exercise the active binary. | Theorems assume a positive denominator. Applications specify the rounding scope. |
+| G18 | Rate output has the requested scale and the checker accepts exactly the rounded amount and exact fraction in the reference representation | **Proved** `calculated_rate_preserves_scale` and `check_rate_correct`. Schema and executable tests exercise input, limits and altered results. | Evidence for a particular amount and rule. |
 
 The public theorem assumptions are printed by [Audit.lean](../Audit.lean) and checked by [check_proofs.py](../scripts/check_proofs.py). The allow-list contains only Lean's standard `propext`, `Classical.choice`, and `Quot.sound`. No incomplete-proof axioms or added accounting axioms are allowed.
 
@@ -27,11 +30,11 @@ The public theorem assumptions are printed by [Audit.lean](../Audit.lean) and ch
 | ID | Proposal | Acceptance needed before claiming it |
 |---|---|---|
 | P01 | Generic closing transfer: clear an explicit caller-selected account set into explicit targets per unit; preserve every other key | Executable API, proof of support/zeroing/balance, protocol and adversarial tests |
-| P02 | Exact rational rate application with explicit rounding policy | Sign symmetry, error bound and total-preserving remainder allocation proofs; no regional tax assumptions |
+| P02 | Allocate remainder across multiple rounded amounts to preserve a chosen total | Explicit allocation inputs plus a proof that the distributed amounts sum to the target |
 | P03 | Optimized indexed implementation refines the same reference meaning | Refinement proof plus large-book measurements; checker remains reference-based |
 | P04 | Fixed, externally consumable releases | Published source revision, artifact digests, provenance and platform-specific tests |
 
-P01 does not prescribe whether revenue/expense should close monthly or annually. P02 does not prescribe Japan's invoice rounding unit. Those decisions remain policy inputs.
+The caller supplies closing timing, rounding scope, and jurisdiction-specific policy inputs.
 
 ## Evidence record
 

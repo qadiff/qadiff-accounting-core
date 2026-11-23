@@ -35,6 +35,22 @@
         "input": { "$ref": "#/$defs/input" }, "reporting": { "$ref": "#/$defs/reporting" },
         "result": { "$ref": "#/$defs/statementResult" }
       }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocolVersion", "operation", "input"],
+      "properties": {
+        "protocolVersion": { "const": 1 }, "operation": { "const": "calculateRate" },
+        "input": { "$ref": "#/$defs/rateInput" }
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocolVersion", "operation", "input", "result"],
+      "properties": {
+        "protocolVersion": { "const": 1 }, "operation": { "const": "checkRate" },
+        "input": { "$ref": "#/$defs/rateInput" }, "result": { "$ref": "#/$defs/rateResult" }
+      }
     }
   ],
   "$defs": {
@@ -43,9 +59,35 @@
       "pattern": "^[^\\u0009-\\u000d ](?:[\\s\\S]*[^\\u0009-\\u000d ])?(?![\\s\\S])"
     },
     "amount": { "type": "string", "maxLength": 1024, "pattern": "^(0|-?[1-9][0-9]*)(?![\\s\\S])" },
+    "positiveAmount": { "type": "string", "maxLength": 1024, "pattern": "^[1-9][0-9]*(?![\\s\\S])" },
+    "scale": { "type": "integer", "minimum": 0, "maximum": 18 },
+    "rounding": {
+      "type": "object", "additionalProperties": false, "required": ["mode", "scale"],
+      "properties": {
+        "mode": { "enum": ["floor", "ceiling", "towardZero", "awayFromZero", "halfAwayFromZero"] },
+        "scale": { "$ref": "#/$defs/scale" }
+      }
+    },
+    "rateInput": {
+      "type": "object", "additionalProperties": false,
+      "required": ["amount", "sourceScale", "numerator", "denominator", "rounding"],
+      "properties": {
+        "amount": { "$ref": "#/$defs/amount" }, "sourceScale": { "$ref": "#/$defs/scale" },
+        "numerator": { "$ref": "#/$defs/amount" }, "denominator": { "$ref": "#/$defs/positiveAmount" },
+        "rounding": { "$ref": "#/$defs/rounding" }
+      }
+    },
+    "rateResult": {
+      "type": "object", "additionalProperties": false,
+      "required": ["amount", "scale", "exactNumerator", "exactDenominator"],
+      "properties": {
+        "amount": { "$ref": "#/$defs/amount" }, "scale": { "$ref": "#/$defs/scale" },
+        "exactNumerator": { "$ref": "#/$defs/amount" }, "exactDenominator": { "$ref": "#/$defs/positiveAmount" }
+      }
+    },
     "unit": {
       "type": "object", "additionalProperties": false, "required": ["id", "scale"],
-      "properties": { "id": { "$ref": "#/$defs/identifier" }, "scale": { "type": "integer", "minimum": 0, "maximum": 18 } }
+      "properties": { "id": { "$ref": "#/$defs/identifier" }, "scale": { "$ref": "#/$defs/scale" } }
     },
     "posting": {
       "type": "object", "additionalProperties": false, "required": ["account", "unit", "amount"],

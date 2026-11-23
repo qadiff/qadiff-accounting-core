@@ -9,8 +9,9 @@ from core_process import CoreProcess, ROOT, expect_verdict
 
 
 def verify_examples(core, validator):
+    checked_operations = {"calculateStatements": "checkStatements", "calculateRate": "checkRate"}
     for name, valid in (("calculate", None), ("check", True), ("check-wrong", False),
-                        ("calculate-statements", None)):
+                        ("calculate-statements", None), ("calculate-rate", None)):
         raw = (ROOT / f"examples/{name}.json").read_text(encoding="utf-8")
         request = json.loads(raw)
         validator.validate(request)
@@ -19,8 +20,8 @@ def verify_examples(core, validator):
             assert response["ok"] is True, (name, response)
         else:
             expect_verdict(response, valid=valid)
-        if request["operation"] == "calculateStatements":
-            candidate = dict(request, operation="checkStatements", result=response["result"])
+        if request["operation"] in checked_operations:
+            candidate = dict(request, operation=checked_operations[request["operation"]], result=response["result"])
             validator.validate(candidate)
             expect_verdict(core.submit_json(candidate), valid=True)
 
@@ -53,6 +54,15 @@ def verify_boundaries(core, validator):
     scientific = raw.replace('"scale": 2', '"scale": 20e-1', 1)
     assert scientific != raw
     agree(scientific, True)
+
+    rate = json.loads((ROOT / "examples/calculate-rate.json").read_text(encoding="utf-8"))
+    for key, value, valid in (("denominator", "0", False), ("denominator", "01", False),
+                              ("sourceScale", 18, True), ("sourceScale", 19, False),
+                              ("rounding", {"mode": "towardZero", "scale": 0}, True),
+                              ("rounding", {"mode": "floor", "scale": 19}, False),
+                              ("rounding", {"mode": "halfEven", "scale": 4}, False)):
+        variant = dict(rate, input=dict(rate["input"], **{key: value}))
+        agree(json.dumps(variant), valid)
 
 
 def main():
