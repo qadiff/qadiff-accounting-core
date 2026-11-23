@@ -50,4 +50,8 @@ private def rateExample : RateInput := ⟨12320, 0, 212345, 10000000, ⟨.halfAw
 #guard roundRational (-15) 10 .halfAwayFromZero == -2
 #guard roundRational (-15) 10 .ceiling == -1
 
+private def sampleClosing := closingEntries sampleResult.rows ⟨["sales"], "retained", "close"⟩
+#guard sampleClosing == [⟨"close", [⟨sales, 30⟩, ⟨⟨"retained", "JPY"⟩, -30⟩]⟩]
+#guard (rowFor { sample with entries := sample.entries ++ sampleClosing } sales).closing == 0
+
 def main : IO Unit := IO.println "Core examples and rejection cases passed."

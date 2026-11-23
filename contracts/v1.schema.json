@@ -51,6 +51,23 @@
         "protocolVersion": { "const": 1 }, "operation": { "const": "checkRate" },
         "input": { "$ref": "#/$defs/rateInput" }, "result": { "$ref": "#/$defs/rateResult" }
       }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocolVersion", "operation", "input", "closing"],
+      "properties": {
+        "protocolVersion": { "const": 1 }, "operation": { "const": "calculateClosing" },
+        "input": { "$ref": "#/$defs/input" }, "closing": { "$ref": "#/$defs/closingRule" }
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocolVersion", "operation", "input", "closing", "result"],
+      "properties": {
+        "protocolVersion": { "const": 1 }, "operation": { "const": "checkClosing" },
+        "input": { "$ref": "#/$defs/input" }, "closing": { "$ref": "#/$defs/closingRule" },
+        "result": { "$ref": "#/$defs/closingResult" }
+      }
     }
   ],
   "$defs": {
@@ -83,6 +100,22 @@
       "properties": {
         "amount": { "$ref": "#/$defs/amount" }, "scale": { "$ref": "#/$defs/scale" },
         "exactNumerator": { "$ref": "#/$defs/amount" }, "exactDenominator": { "$ref": "#/$defs/positiveAmount" }
+      }
+    },
+    "closingRule": {
+      "type": "object", "additionalProperties": false,
+      "required": ["temporaryAccounts", "clearingAccount", "entryId"],
+      "properties": {
+        "temporaryAccounts": { "type": "array", "maxItems": 20000, "uniqueItems": true, "items": { "$ref": "#/$defs/identifier" } },
+        "clearingAccount": { "$ref": "#/$defs/identifier" }, "entryId": { "$ref": "#/$defs/identifier" }
+      },
+      "$comment": "The executable rejects a clearing account in temporaryAccounts and an entryId already used in input."
+    },
+    "closingResult": {
+      "type": "object", "additionalProperties": false, "required": ["closingEntries", "ledger"],
+      "properties": {
+        "closingEntries": { "type": "array", "maxItems": 1, "items": { "$ref": "#/$defs/entry" } },
+        "ledger": { "$ref": "#/$defs/result" }
       }
     },
     "unit": {

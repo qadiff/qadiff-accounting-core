@@ -2,6 +2,12 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-23 · Closing transfers
+
+- `lake build`, `lake exe core-tests`, the standard-axiom audit for 34 public theorems and `lake env leanchecker --fresh AccountingCore` passed. The three closing theorems cover balance, cancellation and retention by unit.
+- `python3 tests/test_closing.py` passed 29 native calls. It compared closing values with a separate balance computation, replayed the generated entry, re-opened the subsequent period and rejected altered candidates and invalid rules. It includes units with net profit, loss and net zero.
+- 199 rate, 152 ledger and 114 statement calls passed. The schema agreed with the native executable on nine example requests and 22 boundary cases.
+
 ## 2026-11-23 · Exact rate application
 
 | Check | Observed result |
@@ -65,4 +71,4 @@ The test seed is fixed in the protocol test. All examples use synthetic data. Na
 - No hosted CI, signed release, source attestation, registry package, external audit or external adopter is claimed.
 - No universal theorem about the C# implementation or JSON/parser-schema correspondence is claimed.
 - No database/API/E2E, posting concurrency, production recovery, jurisdictional compliance, source completeness or production throughput verification is performed by this project.
-- Generic closing-transfer and rounding-allocation extensions remain proposals in the guarantee table.
+- Rounding allocation across multiple lines remains a proposal in the guarantee table.

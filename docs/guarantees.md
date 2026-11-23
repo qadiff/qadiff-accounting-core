@@ -22,6 +22,8 @@ Status labels are deliberately separate: **proved** means a named Lean theorem w
 | G16 | Rounding an exact fraction with a positive denominator obeys the selected direction and preserves divisible values | **Proved** `round_rational_exact`, `round_rational_floor`, `round_rational_ceiling`, `round_rational_toward_zero`, and `round_rational_away_from_zero` | Caller supplies the rate and target scale. |
 | G17 | All modes have error below one output unit. Nearest has error at most half a unit and ties away from zero. Negation swaps floor with ceiling and preserves the other rules. | **Proved** `round_rational_error`, `round_rational_nearest`, `round_rational_half_tie`, and `round_rational_negation`. Independent Python Fraction tests exercise the active binary. | Theorems assume a positive denominator. Applications specify the rounding scope. |
 | G18 | Rate output has the requested scale and the checker accepts exactly the rounded amount and exact fraction in the reference representation | **Proved** `calculated_rate_preserves_scale` and `check_rate_correct`. Schema and executable tests exercise input, limits and altered results. | Evidence for a particular amount and rule. |
+| G19 | Closing posting pairs balance per unit, cancel the transferred balances at the source keys, and move the signed sum to the designated clearing key in each unit | **Proved** `closing_postings_balance`, `closing_postings_clear` and `closing_postings_retain`. The last theorem assumes all supplied balances are outside the clearing account. | The caller chooses the source and destination accounts. |
+| G20 | The expanded ledger passes the normal ledger gate. Temporary balances are cleared and the nonzero post-closing balances can become the next opening. The closing checker detects a different closing journal or result. | **Tested** by native round-trip, multi-unit profit and loss, next-period and mutation cases. | The request supplies the complete adjusted period. Dates and period closure records belong to the app. |
 
 The public theorem assumptions are printed by [Audit.lean](../Audit.lean) and checked by [check_proofs.py](../scripts/check_proofs.py). The allow-list contains only Lean's standard `propext`, `Classical.choice`, and `Quot.sound`. No incomplete-proof axioms or added accounting axioms are allowed.
 
@@ -29,7 +31,6 @@ The public theorem assumptions are printed by [Audit.lean](../Audit.lean) and ch
 
 | ID | Proposal | Acceptance needed before claiming it |
 |---|---|---|
-| P01 | Generic closing transfer: clear an explicit caller-selected account set into explicit targets per unit; preserve every other key | Executable API, proof of support/zeroing/balance, protocol and adversarial tests |
 | P02 | Allocate remainder across multiple rounded amounts to preserve a chosen total | Explicit allocation inputs plus a proof that the distributed amounts sum to the target |
 | P03 | Optimized indexed implementation refines the same reference meaning | Refinement proof plus large-book measurements; checker remains reference-based |
 | P04 | Fixed, externally consumable releases | Published source revision, artifact digests, provenance and platform-specific tests |

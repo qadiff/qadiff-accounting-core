@@ -9,9 +9,11 @@ from core_process import CoreProcess, ROOT, expect_verdict
 
 
 def verify_examples(core, validator):
-    checked_operations = {"calculateStatements": "checkStatements", "calculateRate": "checkRate"}
+    checked_operations = {
+        "calculateStatements": "checkStatements", "calculateRate": "checkRate", "calculateClosing": "checkClosing",
+    }
     for name, valid in (("calculate", None), ("check", True), ("check-wrong", False),
-                        ("calculate-statements", None), ("calculate-rate", None)):
+                        ("calculate-statements", None), ("calculate-rate", None), ("calculate-closing", None)):
         raw = (ROOT / f"examples/{name}.json").read_text(encoding="utf-8")
         request = json.loads(raw)
         validator.validate(request)
@@ -63,6 +65,11 @@ def verify_boundaries(core, validator):
                               ("rounding", {"mode": "halfEven", "scale": 4}, False)):
         variant = dict(rate, input=dict(rate["input"], **{key: value}))
         agree(json.dumps(variant), valid)
+
+    closing = json.loads((ROOT / "examples/calculate-closing.json").read_text(encoding="utf-8"))
+    for key, value, valid in (("temporaryAccounts", [], True), ("temporaryAccounts", ["revenue", "revenue"], False),
+                              ("clearingAccount", 0, False), ("entryId", "", False)):
+        agree(json.dumps(dict(closing, closing=dict(closing["closing"], **{key: value}))), valid)
 
 
 def main():

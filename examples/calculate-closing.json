@@ -1,0 +1,26 @@
+{
+  "protocolVersion": 1,
+  "operation": "calculateClosing",
+  "input": {
+    "units": [{"id": "JPY", "scale": 0}, {"id": "USD", "scale": 2}],
+    "opening": [
+      {"account": "cash", "unit": "JPY", "amount": "10000"},
+      {"account": "receivable", "unit": "JPY", "amount": "2500"},
+      {"account": "capital", "unit": "JPY", "amount": "-10000"},
+      {"account": "retained", "unit": "JPY", "amount": "-2500"},
+      {"account": "cash", "unit": "USD", "amount": "1500"},
+      {"account": "capital", "unit": "USD", "amount": "-1500"}
+    ],
+    "entries": [
+      {"id": "sale", "postings": [
+        {"account": "cash", "unit": "JPY", "amount": "1000"}, {"account": "revenue", "unit": "JPY", "amount": "-1000"},
+        {"account": "cash", "unit": "USD", "amount": "150"}, {"account": "revenue", "unit": "USD", "amount": "-150"}
+      ]},
+      {"id": "expense", "postings": [
+        {"account": "expense", "unit": "JPY", "amount": "300"}, {"account": "cash", "unit": "JPY", "amount": "-300"},
+        {"account": "expense", "unit": "USD", "amount": "250"}, {"account": "cash", "unit": "USD", "amount": "-250"}
+      ]}
+    ]
+  },
+  "closing": {"temporaryAccounts": ["revenue", "expense"], "clearingAccount": "retained", "entryId": "close-1"}
+}

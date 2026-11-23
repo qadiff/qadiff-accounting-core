@@ -13,6 +13,8 @@ For linked financial statements, use `calculateStatements` and `checkStatements`
 
 Use `calculateRate` and `checkRate` for exact rate application with an explicit rounding mode and target scale. The result includes the rounded amount and its exact fraction before rounding. [Rate specification](docs/SPEC.md#9-exact-rate-application-and-rounding)
 
+Use `calculateClosing` and `checkClosing` to transfer selected balances to a caller-supplied clearing account by unit, then open the next period from the nonzero post-closing balances. [Closing specification](docs/SPEC.md#10-closing-transfers-and-next-opening)
+
 ```mermaid
 flowchart LR
   A[External app] -->|input| I[Lean calculate]
@@ -39,11 +41,13 @@ lake build
 .lake/build/bin/accounting-core < examples/calculate.json
 .lake/build/bin/accounting-core < examples/calculate-statements.json
 .lake/build/bin/accounting-core < examples/calculate-rate.json
+.lake/build/bin/accounting-core < examples/calculate-closing.json
 lake exe core-tests
 python3 scripts/check_proofs.py
 python3 tests/test_protocol.py
 python3 tests/test_statements.py
 python3 tests/test_rates.py
+python3 tests/test_closing.py
 ```
 
 The optional schema-conformance check uses `jsonschema` from `requirements-dev.txt`:

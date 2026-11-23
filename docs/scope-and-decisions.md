@@ -1,5 +1,11 @@
 # Scope and decisions
 
+## 2026-11-23 Closing transfers
+
+- Add an explicit closing rule and calculation and check operations in protocol v1. Use one balanced entry with a transfer pair for each selected nonzero balance, within its declared unit.
+- Validate the complete source and resulting ledgers. Expose the generated entry and post-closing rows and carry only. An application calculates final statements before the close and chooses when to start the next interval.
+- Keep subsidiary transaction data, stock and depreciation policies, allowance targets, dates, and persistence in callers.
+
 ## 2026-11-23 Exact rates and rounding
 
 - Add version 1 operations for applying and checking one exact rate. Keep source and target scales explicit. The operation produces the exact fraction and rounds once at the target scale.
