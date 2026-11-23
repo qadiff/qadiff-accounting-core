@@ -5,6 +5,7 @@
 - Add an explicit closing rule and calculation and check operations in protocol v1. Use one balanced entry with a transfer pair for each selected nonzero balance, within its declared unit.
 - Validate the complete source and resulting ledgers. Expose the generated entry and post-closing rows and carry only. An application calculates final statements before the close and chooses when to start the next interval.
 - Keep subsidiary transaction data, stock and depreciation policies, allowance targets, dates, and persistence in callers.
+- Assign approval, permanent posting, closing and reopening permissions, period locking and history to the application that owns the ledger. Core supplies deterministic transfer calculations and candidate checking for the snapshot passed to it.
 
 ## 2026-11-23 Exact rates and rounding
 

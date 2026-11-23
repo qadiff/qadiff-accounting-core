@@ -4,6 +4,7 @@
 
 - Add `calculateClosing` and `checkClosing` with caller-defined source and clearing accounts.
 - Prove balance, cancellation and retention per unit for the generated posting pairs. Test native posting replay and re-opening from the carried balances.
+- Document the consuming application's responsibility for approval, posting and period state.
 
 ## Exact rates and rounding — 2026-11-23
 
