@@ -128,6 +128,12 @@ def fieldsAmong (j : Json) (required optional : List String) : Except String Uni
   ensure (required.all keys.contains && keys.all fun key => required.contains key || optional.contains key)
     "FIELDS: missing or unknown object property"
 
+/-- Insert `id` after an error's code, keeping any detail: `CODE: detail` becomes `CODE:id: detail`. -/
+def located (id error : String) : String :=
+  match error.splitOn ":" with
+  | code :: detail => String.intercalate ":" (code :: id :: detail)
+  | [] => id
+
 def hasField (j : Json) (name : String) : Bool := (j.getObjVal? name).toOption.isSome
 
 def optionalField (j : Json) (name : String) (parse : Json → Except String α) : Except String (Option α) :=

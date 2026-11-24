@@ -507,6 +507,27 @@ def verify_cvp(core):
     expect_rejection(core.submit(raw[:-1] + ', "price": "2"}'), "DUPLICATE_PROPERTY")
 
 
+def verify_limits_and_profit(core):
+    """Oversized totals are rejected, and the profit line includes unclosed opening income."""
+    nines = "9" * 1023
+    postings = [{"account": f"d{i}", "unit": "JPY", "amount": nines} for i in range(100)] + \
+        [{"account": f"c{i}", "unit": "JPY", "amount": "-" + nines} for i in range(100)]
+    data = {"units": [{"id": "JPY", "scale": 0}], "opening": [], "entries": [{"id": "big", "postings": postings}]}
+    reporting = {"accounts": [{"account": p["account"], "kind": "asset"} for p in postings], "cashAllocations": []}
+    expect_rejection(core.submit_json(worksheet_request(data, reporting, [])), "LIMIT_RESULT")
+    expect_rejection(core.submit_json(entry_totals_request(data["units"], data["entries"])), "LIMIT_RESULT")
+    jpy = lambda account, amount: {"account": account, "unit": "JPY", "amount": amount}
+    data = {"units": [{"id": "JPY", "scale": 0}], "opening": [jpy("cash", "100"), jpy("sales", "-100")],
+            "entries": [{"id": "e1", "postings": [jpy("cash", "5"), jpy("sales", "-5")]}]}
+    reporting = {"accounts": [{"account": "cash", "kind": "cash"}, {"account": "sales", "kind": "revenue"}],
+                 "cashAllocations": [{"entryId": "e1", "postingIndex": 0, "parts": [{"activity": "operating", "amount": "5"}]}]}
+    response = core.submit_json(worksheet_request(data, reporting, ["e1"]))
+    assert response["ok"] is True, response
+    statement = response["result"]["statements"][0]
+    expected = int(statement["profitAndLoss"]["netIncome"]) + int(statement["balanceSheet"]["openingUnclosedIncome"])
+    assert response["result"]["worksheets"][0]["profit"] == str(expected) == "105", response["result"]["worksheets"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", default=DEFAULT_BINARY)
@@ -518,6 +539,7 @@ def main():
     verify_worksheet_rejections(core)
     verify_entry_totals(core)
     verify_cvp(core)
+    verify_limits_and_profit(core)
     print(f"Worksheet tests passed with {core.calls} Core calls.")
 
 

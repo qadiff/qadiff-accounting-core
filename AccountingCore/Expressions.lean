@@ -93,7 +93,23 @@ end AccountingCore
 namespace AccountingCore
 
 /-- Named values of one unit: trial-balance fields of an account (`opening:`, `debit:`, `credit:`,
-`closing:` followed by its id) and statement totals by name. -/
+`closing:` followed by its id) and statement totals by name. Built once, so each lookup is constant time. -/
+def ledgerValues (rows : List Row) (statement : UnitStatements) : Std.HashMap String Rat :=
+  let pl := statement.profitAndLoss
+  let bs := statement.balanceSheet
+  let cf := statement.cashFlow
+  let totals : List (String × Int) := [
+    ("revenue", pl.revenue.total), ("expenses", pl.expenses.total), ("netIncome", pl.netIncome),
+    ("assets", bs.assets.total), ("liabilities", bs.liabilities.total), ("equity", bs.equity.total),
+    ("openingUnclosedIncome", bs.openingUnclosedIncome), ("totalEquity", bs.totalEquity),
+    ("cash", bs.cashAndEquivalents), ("openingCash", cf.openingCash), ("operating", cf.operating),
+    ("investing", cf.investing), ("financing", cf.financing), ("netChange", cf.netChange)]
+  let fields := rows.flatMap fun row => [(s!"opening:{row.key.account}", row.opening),
+    (s!"debit:{row.key.account}", row.debit), (s!"credit:{row.key.account}", row.credit),
+    (s!"closing:{row.key.account}", row.closing)]
+  Std.HashMap.ofList ((fields ++ totals).map fun (name, value) => (name, (value : Rat)))
+
+/-- The value named in `ledgerValues`, looked up in the lists themselves. -/
 def ledgerValue (rows : List Row) (statement : UnitStatements) (name : String) : Option Rat :=
   let pl := statement.profitAndLoss
   let bs := statement.balanceSheet

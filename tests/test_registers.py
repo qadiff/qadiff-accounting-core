@@ -836,6 +836,22 @@ def test_rejections(core):
                                                       "register": doc_base, "input": {}}))
 
 
+def test_event_identity(core):
+    """Event ids are unique within a register, and a parse error names its event."""
+    same = docs([{"id": "a", "kind": "opening", "party": "p", "document": "d1", "amount": "100"},
+                 {"id": "a", "kind": "invoice", "party": "p", "document": "d2", "amount": "50", "offset": "sales"}])
+    reject(core, same, "DUPLICATE_EVENT_ID", "a")
+    opening = {"id": "o1", "kind": "opening", "item": "a", "amount": "100", "residual": "0", "accumulated": "0", "periods": 0}
+    for register, code, event_id in (
+        (docs([{"id": "i1", "kind": "invoice", "party": "p", "document": "d", "amount": "9" * 65, "offset": "sales"}]),
+         "REGISTER_AMOUNT", "i1"),
+        (assets([dict(opening, life=5000000)]), "PERIODS", "o1"),
+        (assets([dict(opening, life=1.5)]), "PERIODS", "o1"),
+    ):
+        response = reject(core, register, code)
+        assert response["error"].split(":")[1] == event_id, response
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", default=DEFAULT_BINARY)
@@ -846,6 +862,7 @@ def main():
     test_edge_cases(core)
     test_random(core, random.Random(20250601))
     test_rejections(core)
+    test_event_identity(core)
     if FAILURES:
         categories = {}
         for category, message in FAILURES:

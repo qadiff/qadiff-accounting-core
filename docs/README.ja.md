@@ -25,15 +25,15 @@ lake build
 
 ## 補助簿・台帳
 
-`calculateRegister` は売掛金・買掛金、先入先出法か移動平均法の在庫、固定資産の取引を日付順に受け取ります。残高、払出原価、減価償却、除却損益と仕訳案をすべてLeanで計算し、統制勘定を仕訳案の元帳と外部の残高に照合します。[台帳の仕様](SPEC.md#11-subsidiary-registers)
+`calculateRegister` は売掛金・買掛金、先入先出法か移動平均法の在庫、固定資産の取引を、呼び出し側が日付などで並べた順に受け取ります。残高、払出原価、減価償却、除却損益と仕訳案をすべてLeanで計算し、統制勘定を仕訳案の元帳と外部の残高に照合します。[台帳の仕様](SPEC.md#11-subsidiary-registers)
 
 ## 式の正確な計算
 
-`calculateExpressions` は整数と四則演算の後置記法の式を有理数のまま計算します。帳簿を渡すと、勘定の期首・借方・貸方・期末残高や3表の合計を名前で参照できます。[式の仕様](SPEC.md#12-exact-expressions-over-ledger-values)
+`calculateExpressions` は整数、四則演算と max・min の後置記法の式を有理数のまま計算します。帳簿を渡すと、勘定の期首・借方・貸方・期末残高や3表の合計を名前で参照できます。[式の仕様](SPEC.md#12-exact-expressions-over-ledger-values)
 
 ## 精算表・元帳・CVP
 
-`calculateWorksheet` は財務3表、試算表と合計、8桁精算表（当期純利益の行と列合計を含む）、残高付きの勘定元帳、仕訳ごとの借方・貸方合計を1回で返します。入力途中の仕訳には `calculateEntryTotals`、損益分岐の表には `calculateCostVolumeProfit` を使います。[仕様](SPEC.md#13-worksheet-views-entry-totals-and-cost-volume-profit)
+`calculateWorksheet` は財務3表、試算表と合計、8桁精算表（損益欄の差額の行と列合計を含む。期首に未振替損益がなければ当期純利益と一致）、残高付きの勘定元帳、仕訳ごとの借方・貸方合計を1回で返します。入力途中の仕訳には `calculateEntryTotals`、損益分岐の表には `calculateCostVolumeProfit` を使います。[仕様](SPEC.md#13-worksheet-views-entry-totals-and-cost-volume-profit)
 
 ## 締切仕訳と繰越
 

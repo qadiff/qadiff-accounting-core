@@ -1,5 +1,11 @@
 # Change log
 
+## Review fixes — 2026-11-25
+
+- Build worksheet views from the validated trial-balance rows with hash lookups, so a worksheet at the documented limits takes about 10 s instead of over a minute. Look up expression values in a map.
+- Reject duplicate register event ids and name the event or expression in parse and result-limit errors.
+- State the scope of the register theorems per pool, step or split. Document that the worksheet profit includes unclosed opening income, and list every error code.
+
 ## Expression maximum and minimum — 2026-11-25
 
 - Add the `max` and `min` operators to `calculateExpressions`, so increases and releases can be split from a signed difference in Core.

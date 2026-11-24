@@ -37,9 +37,15 @@ private def eventFields (j : Json) (id : String) (required optional : List Strin
 /-- The event id and its kind, chosen by name. -/
 private def eventHead (j : Json) (all : List κ) (name : κ → String) : Except String (String × κ) := do
   let id ← readField j "id" identifier
-  let text ← readField j "kind" (·.getStr?)
+  let text ← (readField j "kind" (·.getStr?)).mapError (located id)
   let some kind := all.find? (name · == text) | throw s!"EVENT_KIND:{id}"
   return (id, kind)
+
+/-- Parse an event's properties, naming the event in any error. -/
+private def event (parse : Json → Except String α) (j : Json) : Except String α := do
+  let id ← readField j "id" identifier
+  (parse j).mapError fun error => if error.startsWith "EVENT_" || (error.splitOn ":").getD 1 "" == id then error
+    else located id error
 
 private def documentEvent (j : Json) : Except String DocumentEvent := do
   let (id, kind) ← eventHead j DocumentKind.all DocumentKind.name
@@ -85,6 +91,11 @@ private structure RegisterRequest where
   kind : RegisterKind
   external : List (String × Int)
 
+private def RegisterKind.eventIds : RegisterKind → List String
+  | .documents _ _ es => es.map (·.id)
+  | .stock _ _ _ _ es => es.map (·.id)
+  | .assets _ _ es => es.map (·.id)
+
 /-- Control accounts, every account the request names, and each event's offset. -/
 private def RegisterKind.accounts : RegisterKind → List String × List String × List (String × String)
   | .documents a _ es => ([a.control], [a.control, a.openingOffset], es.filterMap fun e =>
@@ -105,7 +116,7 @@ private def parseRegister (j : Json) : Except String RegisterRequest := do
       fieldsAmong j common ["asOfDay", "external"]
       fields accounts ["control", "openingOffset"]
       pure (.documents ⟨← account "control", ← account "openingOffset", if type == "receivables" then 1 else -1⟩
-        (← optionalField j "asOfDay" dayNumber) (← readList j "events" maxRegisterEvents documentEvent))
+        (← optionalField j "asOfDay" dayNumber) (← readList j "events" maxRegisterEvents (event documentEvent)))
     | "inventory" => do
       fieldsAmong j (common ++ ["method", "rounding"]) ["external"]
       fields accounts ["control", "openingOffset"]
@@ -114,18 +125,20 @@ private def parseRegister (j : Json) : Except String RegisterRequest := do
         | "movingAverage" => pure .movingAverage
         | _ => throw "COST_METHOD: expected fifo or movingAverage"
       pure (.stock (← readField j "rounding" roundingMode) method (← account "control") (← account "openingOffset")
-        (← readList j "events" maxRegisterEvents stockEvent))
+        (← readList j "events" maxRegisterEvents (event stockEvent)))
     | "assets" => do
       fieldsAmong j (common ++ ["rounding"]) ["external"]
       fields accounts ["cost", "accumulated", "gain", "loss", "openingOffset"]
       pure (.assets (← readField j "rounding" roundingMode)
         ⟨← account "cost", ← account "accumulated", ← account "gain", ← account "loss", ← account "openingOffset"⟩
-        (← readList j "events" maxRegisterEvents assetEvent))
+        (← readList j "events" maxRegisterEvents (event assetEvent)))
     | _ => throw "REGISTER_TYPE: expected receivables, payables, inventory, or assets"
   let external ← if hasField j "external" then readList j "external" 10 fun item => do
       fields item ["account", "amount"]
       return (← readField item "account" identifier, ← readField item "amount" registerAmount)
     else pure []
+  let ids := kind.eventIds
+  if let some id := ids.find? fun id => (ids.filter (· == id)).length > 1 then throw s!"DUPLICATE_EVENT_ID:{id}"
   let (controls, named, offsets) := kind.accounts
   ensure (named.eraseDups.length == named.length) "REGISTER_ACCOUNTS: accounts must be distinct"
   if let some (id, _) := offsets.find? fun (_, offset) => named.contains offset then throw s!"OFFSET_ACCOUNT:{id}"

@@ -154,6 +154,15 @@ def verify_rejections(core):
     expect_rejection(core.submit_json(request([dict(id="a", tokens=huge)])), "LIMIT_RESULT")
 
 
+def verify_error_ids(core):
+    """Parse and result-size errors name the expression at fault."""
+    for tokens, code in ((["+5"], "EXPRESSION_NUMBER"), ([""], "EXPRESSION_VALUE"),
+                         (["1"] + ["1", "+"] * 128, "LIMIT"), (["9" * 64] * 17 + ["*"] * 16, "LIMIT_RESULT")):
+        response = core.submit_json(request([dict(id="ok", tokens=["1"]), dict(id="bad", tokens=tokens)]))
+        expect_rejection(response, code)
+        assert response["error"].split(":")[1] == "bad", response
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", default=DEFAULT_BINARY)
@@ -161,6 +170,7 @@ def main():
     verify_ledger_values(core)
     verify_rounding(core)
     verify_rejections(core)
+    verify_error_ids(core)
     print(f"Expression tests passed with {core.calls} Core calls.")
 
 

@@ -2,6 +2,12 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-25 · Review fixes for registers, expressions and worksheets
+
+- An independent review timed `calculateWorksheet` at the documented limits: 1000 entries, 20000 postings and 20000 accounts took 71.5 s with all entries adjusting, and 194.6 s over 100 units. Building every view from the validated rows, with hash lookups for account kinds and adjusting ids, reduced these to 10.5 s and 10.0 s on this machine. Expressions naming 2000 × 128 values of a 20000-account ledger fell from 17.5 s to 4.6 s. The slowest adversarial expression request, with 1000-digit intermediate products, took 14.8 s.
+- Event ids are unique within a register, and malformed register properties and expression tokens name their event or expression. Replaying the 1126 suite requests against the previous build changed only those error messages.
+- 291 register, 27 expression and 309 worksheet calls passed, including duplicate events, limit results and a profit line with unclosed opening income. The other suites, the schema check and the standard-axiom audit for 76 theorems passed.
+
 ## 2026-11-25 · Worksheet views, entry totals and CVP
 
 - The standard-axiom audit passed for 76 public theorems, including the worksheet, ledger, entry-total and CVP theorems. `lake env leanchecker --fresh` passed for both roots.
@@ -10,7 +16,7 @@ Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 ## 2026-11-25 · Exact expressions
 
 - The standard-axiom audit passed for 69 public theorems, including `evaluate_postfix`. `lake env leanchecker --fresh` passed for both roots.
-- `python3 tests/test_expressions.py` passed 22 Core calls. They covered every trial-balance and statement name of the published JPY example, 300 random postfix expressions against an independent Fraction evaluator, rounding in five modes against the rate model, and each rejection code. The schema agreed with the executable on 11 examples and 94 boundary cases. The other suites passed unchanged.
+- `python3 tests/test_expressions.py` passed 22 Core calls (23 after adding `max` and `min`). They covered every trial-balance and statement name of the published JPY example, 300 random postfix expressions against an independent Fraction evaluator, rounding in five modes against the rate model, and each rejection code. The schema agreed with the executable on 11 examples and 94 boundary cases. The other suites passed unchanged.
 
 ## 2026-11-25 · Subsidiary registers
 

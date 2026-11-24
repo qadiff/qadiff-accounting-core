@@ -37,8 +37,9 @@ private structure ExpressionRequest where
 
 private def parseExpression (j : Json) : Except String ExpressionRequest := do
   fieldsAmong j ["id", "tokens"] ["rounding"]
-  return { id := ← readField j "id" identifier, tokens := ← readList j "tokens" maxExpressionTokens token,
-           rounding := ← optionalField j "rounding" parseRounding }
+  let id ← readField j "id" identifier
+  return { id, tokens := ← (readList j "tokens" maxExpressionTokens token).mapError (located id),
+           rounding := ← (optionalField j "rounding" parseRounding).mapError (located id) }
 
 /-- Values named by the trial balance and statements of one unit of a validated ledger. -/
 private def ledgerLookup (j : Json) : Except String (String → Option Rat) := do
@@ -49,13 +50,7 @@ private def ledgerLookup (j : Json) : Except String (String → Option Rat) := d
   let result ← statementsFromRows input rows (← readField j "reporting" parseReporting)
   let some statement := result.statements.find? (·.unit == unit)
     | throw "EXPRESSION_UNIT: the unit is not declared in the ledger"
-  return ledgerValue (rows.filter (·.key.unit == unit)) statement
-
-/-- Prefix an evaluation error code with the expression id, keeping any detail after it. -/
-private def located (id error : String) : String :=
-  match error.splitOn ":" with
-  | code :: detail => String.intercalate ":" (code :: id :: detail)
-  | [] => id
+  return (ledgerValues (rows.filter (·.key.unit == unit)) statement).get?
 
 def handleExpressions (j : Json) : Except String Json := do
   fieldsAmong j ["protocolVersion", "operation", "expressions"] ["ledger"]
@@ -65,9 +60,9 @@ def handleExpressions (j : Json) : Except String Json := do
   ensure (ids.eraseDups.length == ids.length) "DUPLICATE_EXPRESSION_ID"
   let values ← expressions.mapM fun e => do
     let value ← (evaluate lookup e.tokens).mapError (located e.id)
-    let rounded := e.rounding.map fun rule => (roundRational (value.num * 10 ^ rule.scale) value.den rule.mode, rule.scale)
+    let rounded := e.rounding.map fun rule => (roundFraction value rule, rule.scale)
     ensure ([value.num, (value.den : Int), (rounded.map (·.1)).getD 0].all amountFits)
-      "LIMIT_RESULT: expression value exceeds 1024 characters"
+      s!"LIMIT_RESULT:{e.id}: expression value exceeds 1024 characters"
     return Json.mkObj ([("id", toJson e.id), ("numerator", amountJson value.num),
       ("denominator", amountJson value.den)] ++
       match rounded with

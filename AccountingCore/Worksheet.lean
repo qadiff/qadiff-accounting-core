@@ -93,18 +93,37 @@ def adjustmentPostings (input : Input) (adjusting : String → Bool) : List Post
 def isIncomeKind (kind : AccountKind) : Bool := kind == .revenue || kind == .expense
 
 /-- One account's unadjusted balance, adjustments, and adjusted balance in the income-statement or
-balance-sheet columns, each as debit and credit. -/
-def worksheetRow (input : Input) (adjusting : String → Bool) (kindOf : String → AccountKind) (k : Key) :
+balance-sheet columns, each as debit and credit, from its adjusted trial-balance row. -/
+def worksheetRowOf (opening unadjusted adjustments : List Posting) (kindOf : String → AccountKind) (row : Row) :
     WorksheetRow :=
-  let closing := (rowFor input k).closing
-  let income := isIncomeKind (kindOf k.account)
-  { key := k, trial := sides (rowFor (unadjustedInput input adjusting) k).closing,
-    adjustment := turnover (adjustmentPostings input adjusting) k,
-    income := if income then sides closing else (0, 0), position := if income then (0, 0) else sides closing }
+  let income := isIncomeKind (kindOf row.key.account)
+  { key := row.key, trial := sides (net opening row.key + net unadjusted row.key),
+    adjustment := turnover adjustments row.key,
+    income := if income then sides row.closing else (0, 0), position := if income then (0, 0) else sides row.closing }
 
+/-- The worksheet of one unit from the ledger's trial-balance `rows`, flattening the unadjusted journal
+and the adjusting postings once. -/
+def worksheetOf (input : Input) (rows : List Row) (adjusting : String → Bool) (kindOf : String → AccountKind)
+    (unit : String) : List WorksheetRow :=
+  let unadjusted := movements (unadjustedInput input adjusting)
+  let adjustments := adjustmentPostings input adjusting
+  (rows.filter (·.key.unit == unit)).map (worksheetRowOf input.opening unadjusted adjustments kindOf)
+
+/-- The worksheet of one unit of `input`. -/
 def worksheetRows (input : Input) (adjusting : String → Bool) (kindOf : String → AccountKind) (unit : String) :
     List WorksheetRow :=
-  ((keys input).filter (·.unit == unit)).map (worksheetRow input adjusting kindOf)
+  worksheetOf input (specifiedRows input) adjusting kindOf unit
+
+/-- The worksheet row of a key, as `worksheetOf` builds it from that key's trial-balance row. -/
+def worksheetRow (input : Input) (adjusting : String → Bool) (kindOf : String → AccountKind) (k : Key) :
+    WorksheetRow :=
+  worksheetRowOf input.opening (movements (unadjustedInput input adjusting)) (adjustmentPostings input adjusting)
+    kindOf (rowFor input k)
+
+theorem worksheetRows_eq (input : Input) (adjusting : String → Bool) (kindOf : String → AccountKind) (unit : String) :
+    worksheetRows input adjusting kindOf unit =
+      ((keys input).filter (·.unit == unit)).map (worksheetRow input adjusting kindOf) := by
+  simp only [worksheetRows, worksheetOf, unit_rows, List.map_map]; rfl
 
 /-- The profit that balances the income-statement columns; negative for a loss. -/
 def worksheetProfit (rows : List WorksheetRow) : Int := (rows.map fun r => r.income.2 - r.income.1).sum
@@ -124,17 +143,17 @@ theorem worksheetRow_columns (input : Input) (adjusting : String → Bool) (kind
     let r := worksheetRow input adjusting kindOf k
     r.trial.1 - r.trial.2 + (r.adjustment.1 - r.adjustment.2) = (rowFor input k).closing ∧
       r.income.1 - r.income.2 + (r.position.1 - r.position.2) = (rowFor input k).closing := by
-  have trial := (sides_spec (rowFor (unadjustedInput input adjusting) k).closing).1
-  have adjusted := (sides_spec (rowFor input k).closing).1
+  have trial := (sides_spec (net input.opening k + net (movements (unadjustedInput input adjusting)) k)).1
   have movement := net_eq_debits_sub_credits (adjustmentPostings input adjusting) k
   have split := net_partition input.entries (adjusting ·.id) k
   simp only [debits, credits] at movement
-  simp only [worksheetRow]
+  simp only [worksheetRow, worksheetRowOf, rowFor_key]
   constructor
-  · rw [trial, ← movement, row_closing_eq_opening_add_net, row_closing_eq_opening_add_net]
+  · rw [trial, ← movement, row_closing_eq_opening_add_net]
     simp only [unadjustedInput, adjustmentPostings, movements] at split ⊢
     omega
-  · split <;> simp <;> omega
+  · have adjusted := (sides_spec (rowFor input k).closing).1
+    by_cases h : isIncomeKind (kindOf k.account) <;> simp [h] <;> omega
 
 /-- The column sums of the rows of any keys, in terms of their unadjusted, adjustment and adjusted balances. -/
 private theorem worksheet_sums (input : Input) (adjusting : String → Bool) (kindOf : String → AccountKind)
@@ -149,7 +168,8 @@ private theorem worksheet_sums (input : Input) (adjusting : String → Bool) (ki
   | cons k ks ih =>
     have columns := (worksheetRow_columns input adjusting kindOf k).2
     have trial : (worksheetRow input adjusting kindOf k).trial.1 - (worksheetRow input adjusting kindOf k).trial.2 =
-        (rowFor (unadjustedInput input adjusting) k).closing := (sides_spec _).1
+        (rowFor (unadjustedInput input adjusting) k).closing := by
+      rw [row_closing_eq_opening_add_net]; exact (sides_spec _).1
     have adjustment : (worksheetRow input adjusting kindOf k).adjustment.1 -
         (worksheetRow input adjusting kindOf k).adjustment.2 = net (adjustmentPostings input adjusting) k :=
       (net_eq_debits_sub_credits _ k).symm
@@ -188,7 +208,7 @@ theorem worksheet_balanced {input : Input} (valid : validateLedger input = .ok (
     simp only [List.mem_filter] at he'; exact he e he'.1] at adjusted
   have closing := (validated_trial_balance valid hu).1
   rw [unit_rows, List.map_map] at closing
-  unfold worksheetRows
+  rw [worksheetRows_eq]
   refine ⟨?_, ?_, income, ?_⟩
   · rw [trial]
     simpa [row_closing_eq_opening_add_net, ← net_append, unadjustedInput] using unadjusted

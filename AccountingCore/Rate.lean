@@ -60,6 +60,10 @@ def calculateRate (input : RateInput) : RateResult :=
   { amount := roundRational (numerator * 10 ^ scale) denominator input.rounding.mode,
     scale, exactNumerator := numerator, exactDenominator := denominator }
 
+/-- An exact fraction rounded once at the rule's scale. -/
+def roundFraction (value : Rat) (rule : RoundingRule) : Int :=
+  roundRational (value.num * 10 ^ rule.scale) value.den rule.mode
+
 /-- Amount and scale match exactly. The exact fraction may use any positive denominator. -/
 def checkRateAgainst (expected candidate : RateResult) : Bool :=
   candidate.amount == expected.amount && candidate.scale == expected.scale && 0 < candidate.exactDenominator &&
