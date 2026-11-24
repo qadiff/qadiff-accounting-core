@@ -7,6 +7,18 @@ open Lean
 def ensure (condition : Bool) (message : String) : Except String Unit :=
   if condition then pure () else throw message
 
+theorem bind_ok {ε α β} {x : Except ε β} {k : β → Except ε α} {a : α} (h : (x >>= k) = .ok a) :
+    ∃ b, x = .ok b ∧ k b = .ok a := by
+  cases x with
+  | error => cases h
+  | ok b => exact ⟨b, rfl, h⟩
+
+theorem ensure_bind_ok {α} {condition : Bool} {message : String} {k : Unit → Except String α} {a : α}
+    (h : (ensure condition message >>= k) = .ok a) : condition = true ∧ k () = .ok a := by
+  cases condition with
+  | false => cases h
+  | true => exact ⟨rfl, h⟩
+
 def fields (j : Json) (names : List String) : Except String Unit := do
   let obj ← j.getObj?
   let keys := obj.toList.map Prod.fst

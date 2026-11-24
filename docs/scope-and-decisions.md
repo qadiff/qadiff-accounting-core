@@ -5,7 +5,8 @@
 - State the trial-balance invariants as theorems about `specifiedRows`: one row per posted key, zero closing totals and equal debit and credit turnover in each unit of a validated ledger.
 - Derive the balance-sheet identity from those theorems for `statementsFromRows` and `calculateStatements`. Remove the executable balance-sheet check, which the theorem shows cannot fail. Remove `statementsFromLedger`: it projected caller-supplied rows that the theorem does not cover. Callers recompute with `calculateStatements`.
 - Keep the cash-flow reconciliation as an executable check until the cash allocation rules are proved.
-- Prove the effect of closing on the expanded ledger itself, not only on the generated transfer pairs.
+- Prove the effect of closing on the expanded ledger itself, not only on the generated transfer pairs. The theorems need the clearing account to be outside the selected accounts.
+- Move the closing-rule checks from JSON parsing into `closeLedger`, which also recomputes the expanded ledger when there are no transfers. The checks keep their order, and the operation's result is then the object of the closing theorems.
 
 ## 2026-11-23 Closing transfers
 

@@ -133,9 +133,14 @@ theorem keys_nodup (i : Input) : (keys i).Nodup := nodup_eraseDups _
 theorem mem_keys {i : Input} {k : Key} : k ∈ keys i ↔ ∃ p ∈ i.opening ++ movements i, p.key = k := by
   simp only [keys, postingKeys, List.mem_eraseDups, List.mem_map]
 
+/-- The trial balance is `rowFor` at each key. -/
 theorem specifiedRows_eq (i : Input) : specifiedRows i = (keys i).map (rowFor i) := rfl
 
 @[simp] theorem rowFor_key (i : Input) (k : Key) : (rowFor i k).key = k := rfl
+
+/-- No two trial-balance rows share an account and unit. -/
+theorem rows_keys_nodup (i : Input) : ((specifiedRows i).map (·.key)).Nodup := by
+  simpa [specifiedRows_eq, Function.comp_def] using keys_nodup i
 
 private theorem sum_map_add {α} (l : List α) (f g : α → Int) :
     (l.map fun x => f x + g x).sum = (l.map f).sum + (l.map g).sum := by
@@ -167,6 +172,7 @@ theorem sum_net_keys (ps : List Posting) {ks : List Key} (nodup : ks.Nodup)
     rw [sum_map_add, single, rest]
     by_cases hs : select p.key <;> simp [hs, covers p (List.mem_cons_self ..)]
 
+/-- A unit's posting total is the sum of the amounts posted in that unit. -/
 theorem unitTotal_eq_sum (ps : List Posting) (u : String) :
     unitTotal ps u = ((ps.filter (·.key.unit == u)).map (·.amount)).sum := by
   induction ps with

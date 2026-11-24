@@ -43,14 +43,14 @@ def Balanced (input : Input) : Prop :=
   ∀ u ∈ input.units, unitTotal input.opening u.id = 0 ∧ ∀ e ∈ input.entries, unitTotal e.postings u.id = 0
 
 theorem validateLedger_balanced {input : Input} (h : validateLedger input = .ok ()) : Balanced input := by
-  have none : imbalance input = none := by
+  have noImbalance : imbalance input = none := by
     cases shape : validateShape input with
     | error => simp [validateLedger, shape, bind, Except.bind] at h
     | ok =>
       simp only [validateLedger, shape, bind, Except.bind] at h
       split at h <;> simp_all
   intro u hu
-  have hunit := List.findSome?_eq_none_iff.mp none u hu
+  have hunit := List.findSome?_eq_none_iff.mp noImbalance u hu
   by_cases ho : unitTotal input.opening u.id = 0
   · simp only [ho, bne_self_eq_false, Bool.false_eq_true, ite_false] at hunit
     refine ⟨ho, fun e he => ?_⟩

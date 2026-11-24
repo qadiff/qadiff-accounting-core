@@ -1,4 +1,5 @@
 import AccountingCore
+import AccountingCore.Protocol
 
 #print axioms AccountingCore.net_append
 #print axioms AccountingCore.turnover_eq_posting_sums
@@ -47,3 +48,8 @@ import AccountingCore
 #print axioms AccountingCore.closing_clears_temporary
 #print axioms AccountingCore.closing_moves_to_clearing
 #print axioms AccountingCore.closing_carry_excludes_temporary
+#print axioms AccountingCore.rows_keys_nodup
+#print axioms AccountingCore.Protocol.checkedRows_ok
+#print axioms AccountingCore.Protocol.checked_statements_balanced
+#print axioms AccountingCore.Protocol.closeLedger_ok
+#print axioms AccountingCore.Protocol.closed_rows_clear

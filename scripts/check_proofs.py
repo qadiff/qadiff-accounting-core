@@ -17,7 +17,7 @@ for line in result.stdout.splitlines():
     axioms = set(filter(None, (s.strip() for s in (match[3] or "").split(","))))
     if not axioms <= allowed:
         sys.exit(f"Unapproved axioms for {match[1]}: {sorted(axioms - allowed)}")
-expected = set(re.findall(r"#print axioms AccountingCore\.(\w+)", (root / "Audit.lean").read_text()))
+expected = set(re.findall(r"#print axioms AccountingCore\.([\w.]+)", (root / "Audit.lean").read_text()))
 if audited != expected or not audited:
     sys.exit(f"Missing axiom audit: expected={sorted(expected)}, observed={sorted(audited)}")
 print(f"Axiom audit passed for {len(audited)} theorems; only standard Lean axioms are used.")

@@ -38,7 +38,7 @@ def parseInput (j : Json) : Except String Input := do
          entries := ← readList j "entries" maxEntries parseEntry }
 
 /-- Ledger and statement operations use the same admission rules and trial balance. -/
-private def checkedRows (i : Input) : Except String (List Row) := do
+def checkedRows (i : Input) : Except String (List Row) := do
   validateLedger i
   let rows := specifiedRows i
   ensure (rows.all fun r => [r.opening, r.debit, r.credit, r.closing].all amountFits)
@@ -101,11 +101,8 @@ private def handleRate (j : Json) (shouldCheck : Bool) : Except String Json := d
 
 private def parseClosingRule (j : Json) : Except String ClosingRule := do
   fields j ["temporaryAccounts", "clearingAccount", "entryId"]
-  let temporaryAccounts ← readList j "temporaryAccounts" maxLedgerPostings identifier
-  let clearingAccount ← readField j "clearingAccount" identifier
-  ensure (temporaryAccounts.eraseDups.length == temporaryAccounts.length) "DUPLICATE_CLOSING_ACCOUNT"
-  ensure (!temporaryAccounts.contains clearingAccount) "CLOSING_ACCOUNT_OVERLAP"
-  return ⟨temporaryAccounts, clearingAccount, ← readField j "entryId" identifier⟩
+  return ⟨← readList j "temporaryAccounts" maxLedgerPostings identifier, ← readField j "clearingAccount" identifier,
+    ← readField j "entryId" identifier⟩
 
 private def parseClosingResult (j : Json) : Except String ClosingResult := do
   fields j ["closingEntries", "ledger"]
@@ -114,15 +111,21 @@ private def parseClosingResult (j : Json) : Except String ClosingResult := do
 private def entryJson (entry : Entry) : Json := Json.mkObj
   [("id", toJson entry.id), ("postings", toJson (entry.postings.map postingJson))]
 
+/-- Check the rule against the validated input, then return the closing entry and the trial balance
+of the expanded ledger. -/
+def closeLedger (input : Input) (rule : ClosingRule) : Except String (List Entry × List Row) := do
+  ensure (rule.temporaryAccounts.eraseDups.length == rule.temporaryAccounts.length) "DUPLICATE_CLOSING_ACCOUNT"
+  ensure (!rule.temporaryAccounts.contains rule.clearingAccount) "CLOSING_ACCOUNT_OVERLAP"
+  ensure (!input.entries.any (·.id == rule.entryId)) "DUPLICATE_ENTRY_ID"
+  let entries := closingEntries (← checkedRows input) rule
+  ensure (input.entries.length + entries.length ≤ maxEntries) "LIMIT: at most 1000 entries after closing"
+  return (entries, ← checkedRows { input with entries := input.entries ++ entries })
+
 private def handleClosing (j : Json) (shouldCheck : Bool) : Except String Json := do
   fields j (["protocolVersion", "operation", "input", "closing"] ++ if shouldCheck then ["result"] else [])
   let input ← readField j "input" parseInput
   let rule ← readField j "closing" parseClosingRule
-  ensure (!input.entries.any (·.id == rule.entryId)) "DUPLICATE_ENTRY_ID"
-  let rows ← checkedRows input
-  let entries := closingEntries rows rule
-  ensure (input.entries.length + entries.length ≤ maxEntries) "LIMIT: at most 1000 entries after closing"
-  let closed ← if entries.isEmpty then pure rows else checkedRows { input with entries := input.entries ++ entries }
+  let (entries, closed) ← closeLedger input rule
   let expected : ClosingResult := ⟨entries, resultFromRows closed⟩
   if shouldCheck then
     let actual ← readField j "result" parseClosingResult
@@ -172,6 +175,49 @@ private def handle (j : Json) (requestBytes : Nat) : Except String Json := do
       return checkResponse (checkAgainst reference actual) (fun _ => diagnostics reference actual)
     else
       return envelope true [("result", resultJson reference)]
+
+/-! ## The executed paths satisfy the ledger theorems -/
+
+theorem checkedRows_ok {i : Input} {rows : List Row} (h : checkedRows i = .ok rows) :
+    validateLedger i = .ok () ∧ rows = specifiedRows i := by
+  obtain ⟨_, valid, h⟩ := bind_ok h
+  obtain ⟨-, h⟩ := ensure_bind_ok h
+  cases h
+  exact ⟨valid, rfl⟩
+
+/-- Every balance sheet returned by `calculateStatements` and checked by `checkStatements` balances. -/
+theorem checked_statements_balanced {i : Input} {rows : List Row} {r : Reporting} {s : StatementResult}
+    (checked : checkedRows i = .ok rows) (h : statementsFromRows i rows r = .ok s) :
+    ∀ st ∈ s.statements,
+      st.balanceSheet.assets.total = st.balanceSheet.liabilities.total + st.balanceSheet.totalEquity := by
+  obtain ⟨valid, rfl⟩ := checkedRows_ok checked
+  exact statementsFromRows_balanced valid h
+
+/-- A successful closing operation separates the clearing account and returns the closing entry
+and trial balance of `closedInput`. -/
+theorem closeLedger_ok {input : Input} {rule : ClosingRule} {entries : List Entry} {closed : List Row}
+    (h : closeLedger input rule = .ok (entries, closed)) :
+    rule.clearingAccount ∉ rule.temporaryAccounts ∧ entries = closingEntries (specifiedRows input) rule ∧
+      closed = specifiedRows (closedInput input rule) := by
+  obtain ⟨-, h⟩ := ensure_bind_ok h
+  obtain ⟨separate, h⟩ := ensure_bind_ok h
+  obtain ⟨-, h⟩ := ensure_bind_ok h
+  obtain ⟨_, checked, h⟩ := bind_ok h
+  obtain ⟨-, rfl⟩ := checkedRows_ok checked
+  obtain ⟨-, h⟩ := ensure_bind_ok h
+  obtain ⟨_, expanded, h⟩ := bind_ok h
+  cases h
+  exact ⟨by simpa [List.contains_iff_mem] using separate, rfl, (checkedRows_ok expanded).2⟩
+
+/-- After a successful closing operation every selected account has a zero post-closing balance. -/
+theorem closed_rows_clear {input : Input} {rule : ClosingRule} {entries : List Entry} {closed : List Row}
+    (h : closeLedger input rule = .ok (entries, closed)) :
+    ∀ row ∈ closed, row.key.account ∈ rule.temporaryAccounts → row.closing = 0 := by
+  obtain ⟨separate, -, rows⟩ := closeLedger_ok h
+  intro row hrow temporary
+  rw [rows, specifiedRows_eq] at hrow
+  obtain ⟨k, -, rfl⟩ := List.mem_map.mp hrow
+  exact closing_clears_temporary input rule temporary separate
 
 def errorResponse (error : String) : Json :=
   envelope false [("error", toJson error)]

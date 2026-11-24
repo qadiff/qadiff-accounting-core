@@ -150,6 +150,7 @@ private def classifyRows (kinds : Std.HashMap String AccountKind) (rows : List R
     Except String (List ClassifiedRow) :=
   match rows.find? (!kinds.contains ·.key.account) with
   | some row => throw s!"MISSING_ACCOUNT_CLASSIFICATION:{row.key.account}"
+  -- Every account was found above, so the `getD` default is never used.
   | none => pure (rows.map fun row => ⟨row, kinds.getD row.key.account .asset⟩)
 
 private def validateCashParts (posting : Posting) (parts : List CashPart) (location : String) :
@@ -330,6 +331,7 @@ theorem statementsFromRows_balanced {i : Input} {r : Reporting} {s : StatementRe
   rw [rows, zero] at residual
   omega
 
+/-- Every balance sheet returned by `calculateStatements` balances. -/
 theorem calculateStatements_balanced {i : Input} {r : Reporting} {s : StatementResult}
     (h : calculateStatements i r = .ok s) :
     ∀ st ∈ s.statements,

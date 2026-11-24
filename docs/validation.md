@@ -4,8 +4,8 @@ Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
 ## 2026-11-25 · Trial balance, balance sheet and closing proofs
 
-- Installed Lean 4.35.0 with elan. `lake build`, `lake exe core-tests`, the standard-axiom audit for 47 public theorems and `lake env leanchecker --fresh AccountingCore` passed.
-- The 13 new theorems cover trial-balance row coverage, per-unit zero closing totals and equal debit and credit turnover, balance-sheet balance for every validated ledger, and the zero balances after a close.
+- Installed Lean 4.35.0 with elan. `lake build`, `lake exe core-tests`, the standard-axiom audit for 52 public theorems and `lake env leanchecker --fresh` for `AccountingCore` and `AccountingCore.Protocol` passed.
+- The 18 new theorems cover trial-balance row coverage, per-unit zero closing totals, equal debit and credit turnover, balance-sheet balance, the zero balances after a close, and the rows that the protocol actually returns.
 - The 152 ledger, 114 statement, 199 rate and 29 closing calls passed. All 494 responses were identical byte for byte to the executable at tag `202611250528` (`ab536de`). The six examples also matched.
 
 ## 2026-11-23 · Closing transfers

@@ -18,6 +18,7 @@ jobs:
       - run: lake exe core-tests
       - run: python3 scripts/check_proofs.py
       - run: lake env leanchecker --fresh AccountingCore
+      - run: lake env leanchecker --fresh AccountingCore.Protocol
       - run: python3 tests/test_protocol.py
       - run: python3 tests/test_statements.py
       - run: python3 tests/test_rates.py

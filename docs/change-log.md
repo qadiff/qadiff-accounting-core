@@ -4,7 +4,8 @@
 
 - Prove that each key has exactly one trial-balance row and that a validated ledger's units have zero closing totals and equal debit and credit turnover.
 - Prove that every balance sheet from a validated ledger balances, and remove the unreachable executable balance check. Remove `statementsFromLedger`, which accepted unchecked rows.
-- Prove that a close leaves zero balances on the selected accounts, moves their totals to the clearing account and carries none of them forward.
+- Prove that a close leaves zero balances on the selected accounts, moves their totals to the clearing account and carries none of them forward, when the clearing account is not selected. The closing operation enforces that condition and returns the proved ledger.
+- State the protocol paths as theorems: the checked rows are the validated reference rows, and the closing operation's rows are those of the expanded ledger.
 
 ## Closing transfers — 2026-11-23
 
