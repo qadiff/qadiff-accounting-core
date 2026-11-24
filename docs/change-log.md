@@ -1,5 +1,9 @@
 # Change log
 
+## Duplicate property rejection — 2026-11-25
+
+- Reject a repeated property name in any JSON object with `DUPLICATE_PROPERTY`. Lean's parser kept the last value, so a request could carry two operations or two amounts and run with one of them.
+
 ## Equivalent exact fractions in the rate checker — 2026-11-25
 
 - Accept any positive-denominator form of the exact fraction in `checkRate`, such as a reduced fraction, while the rounded amount and scale must still match exactly.

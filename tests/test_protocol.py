@@ -151,6 +151,30 @@ def verify_request_limits(core, sample):
     assert response["ok"] is False and response["error"] == "LIMIT: calculate request exceeds 16 MiB", response
 
 
+def verify_duplicate_properties(core, sample, expected):
+    """A repeated property name is rejected wherever it occurs, including after escape decoding."""
+    request = json.dumps(dict(protocolVersion=1, operation="calculate", input=sample))
+    posting = json.dumps(sample["opening"][0])
+    for raw in (
+        request.replace('"operation": "calculate"', '"operation": "check", "operation": "calculate"'),
+        request.replace('"protocolVersion": 1', '"protocolVersion": 1, "protocolVersion": 1'),
+        request.replace('"units": ', '"units": [], "units": '),
+        request.replace(posting, posting[:-1] + ', "amount": "0"}', 1),
+        request.replace(posting, posting[:-1] + ', "\\u0061mount": "0"}', 1),
+    ):
+        assert raw != request
+        expect_rejection(core.submit(raw), "DUPLICATE_PROPERTY")
+    candidate = json.dumps(dict(protocolVersion=1, operation="check", input=sample, result=expected))
+    expect_rejection(core.submit(candidate.replace('"carryForward": ', '"carryForward": [], "carryForward": ')),
+                     "DUPLICATE_PROPERTY")
+    # The same name in different objects, and "a" beside "A", remain valid.
+    assert core.submit(request)["ok"] is True
+    rate = dict(protocolVersion=1, operation="calculateRate", input=dict(
+        amount="1", sourceScale=0, numerator="1", denominator="1", rounding=dict(mode="floor", scale=0)))
+    assert core.submit(json.dumps(rate).replace('"amount": "1"', '"amount": "1", "Amount": "1"'))["error"] \
+        .startswith("FIELDS")
+
+
 def sorted_result(result):
     return {name: sorted(records, key=posting_key) for name, records in result.items()}
 
@@ -196,6 +220,7 @@ def main():
     verify_input_validation(core, sample, expected)
     verify_posting_budget(core)
     verify_request_limits(core, sample)
+    verify_duplicate_properties(core, sample, expected)
     verify_generated_books(core)
     print(f"Protocol tests passed: {core.calls} Core calls, independent multi-unit oracle, "
           "40 generated books, round-trip limits and mutations.")

@@ -1,5 +1,9 @@
 # Scope and decisions
 
+## 2026-11-25 Duplicate JSON properties
+
+- Parse requests with Lean's JSON grammar and string decoding, but reject a repeated property name in any object. Another JSON reader could keep the first value where Lean kept the last, so an accounting request must not depend on the reader.
+
 ## 2026-11-25 Rate checker fractions
 
 - Compare the candidate's exact fraction with the reference by cross-multiplication. An independent implementation need not reproduce Core's unreduced representation. Keep exact comparison of the rounded amount and scale.

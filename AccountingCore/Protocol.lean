@@ -226,7 +226,7 @@ def response (text : String) : Json :=
   let requestBytes := text.utf8ByteSize
   let result := do
     ensure (requestBytes ≤ maxCheckRequestBytes) requestLimitError
-    let request ← Json.parse text
+    let request ← parseJson text
     handle request requestBytes
   match result with
   | .ok value => value

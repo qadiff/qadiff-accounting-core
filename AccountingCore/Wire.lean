@@ -4,6 +4,55 @@ import Lean.Data.Json
 namespace AccountingCore.Protocol
 open Lean
 
+section StrictJson
+open Std.Internal.Parsec Std.Internal.Parsec.String
+
+def duplicatePropertyError : String := "DUPLICATE_PROPERTY"
+
+/- Lean's JSON grammar, except that an object may not repeat a property name. Property names are
+compared after Lean decodes their escapes, so `"a"` and `"\u0061"` are the same name. -/
+mutual
+  private partial def strictArray (items : Array Json) : Parser (Array Json) := do
+    let items := items.push (← strictValue)
+    match ← any with
+    | ']' => ws; pure items
+    | ',' => ws; strictArray items
+    | _ => fail "unexpected character in array"
+
+  private partial def strictObject (members : Std.TreeMap.Raw String Json) :
+      Parser (Std.TreeMap.Raw String Json) := do
+    Json.Parser.lookahead (fun c => c == '"') "\""; skip
+    let name ← Json.Parser.str; ws
+    if members.contains name then fail s!"{duplicatePropertyError}:{name}"
+    Json.Parser.lookahead (fun c => c == ':') ":"; skip; ws
+    let members := members.insert name (← strictValue)
+    match ← any with
+    | '}' => ws; pure members
+    | ',' => ws; strictObject members
+    | _ => fail "unexpected character in object"
+
+  private partial def strictValue : Parser Json := do
+    match ← peek! with
+    | '[' =>
+      skip; ws
+      if (← peek!) == ']' then skip; ws; pure (.arr #[]) else .arr <$> strictArray #[]
+    | '{' =>
+      skip; ws
+      if (← peek!) == '}' then skip; ws; pure (.obj ∅) else .obj <$> strictObject ∅
+    | _ => Json.Parser.anyCore
+end
+
+/-- Parse one JSON document like `Json.parse`, rejecting repeated property names in any object. -/
+def parseJson (text : String) : Except String Json :=
+  match (ws *> strictValue <* eof) ⟨text, text.startPos⟩ with
+  | .success _ json => .ok json
+  | .error position error =>
+    let message := toString error
+    .error (if message.startsWith duplicatePropertyError then message
+      else s!"offset {repr position.2.offset.byteIdx}: {message}")
+
+end StrictJson
+
 def ensure (condition : Bool) (message : String) : Except String Unit :=
   if condition then pure () else throw message
 

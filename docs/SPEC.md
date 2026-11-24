@@ -22,7 +22,7 @@ The input consists of `units`, `opening`, and `entries`.
 - Entry ids are unique within this request. Core keeps no cross-request deduplication database.
 - Every amount and identifier in the ledger must parse before any operation is evaluated.
 
-A snapshot has at most 100 units, 1000 entries and 20000 total postings including opening. An empty book with declared units is valid. Unknown properties and missing properties are rejected. JSON object properties should have unique names; duplicate JSON object-name rejection is not currently a guarantee of the parser.
+A snapshot has at most 100 units, 1000 entries and 20000 total postings including opening. An empty book with declared units is valid. Unknown properties and missing properties are rejected. A JSON object anywhere in the request must not repeat a property name. Names are compared after escape decoding, so `"amount"` and `"\u0061mount"` are the same name, and a repeat returns `ok:false` with `DUPLICATE_PROPERTY:<name>`. Names are case-sensitive.
 
 The caller selects the accounting interval and supplies **all** entries that belong to it. Dates, calendars, cutoff judgments, time zones, and the completeness of external source data are not inferred or verified here.
 

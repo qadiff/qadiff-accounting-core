@@ -2,6 +2,11 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-25 · Duplicate property rejection
+
+- 160 ledger protocol calls passed, including repeated `operation`, `protocolVersion`, `units`, posting `amount` (plain and escaped) and candidate `carryForward` names. Before this change all of them were accepted with the last value.
+- Replaying 510 suite requests against tag `202611250528` changed only those six rejections and the four equivalent rate fractions. Malformed-JSON messages were unchanged.
+
 ## 2026-11-25 · Equivalent fractions in the rate checker
 
 - The standard-axiom audit passed for 54 public theorems. 207 rate calls passed, including reduced and expanded forms of the exact fraction, a different fraction and a negative denominator. The schema agreed with the executable on nine examples and 22 boundary cases. The ledger, statement and closing suites passed unchanged.
