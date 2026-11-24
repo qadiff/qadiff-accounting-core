@@ -1,5 +1,9 @@
 # Change log
 
+## Expression literals at the amount limit — 2026-11-25
+
+- Accept expression number literals of up to 1024 characters, the §1 amount limit, instead of 64. A host can pass any amount Core returned, such as a rounded rate result, back into an expression.
+
 ## View totals for presentation — 2026-11-25
 
 - Add each unit's `liabilitiesAndEquity` to `calculateWorksheet` and five axis `ticks` to `calculateCostVolumeProfit`, so applications display these values instead of computing them.

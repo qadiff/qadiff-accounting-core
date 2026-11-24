@@ -1,5 +1,9 @@
 # Scope and decisions
 
+## 2026-11-25 Expression literal limit
+
+- Let literal tokens use the 1024-character amount limit. Every amount Core accepts or returns can then be used in an expression, which hosts need in order to leave arithmetic to Core. Value names could already supply operands of this size, and the slowest literal request measured (12.2 s) stays below the 14.8 s measured earlier for value names.
+
 ## 2026-11-25 Review fixes
 
 - Keep the worksheet theorems about `worksheetRows`, and build the executed views from the same validated rows, so the proofs describe what runs while the request stays well under the SDK's 30-second timeout.

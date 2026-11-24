@@ -140,7 +140,7 @@ def verify_rejections(core):
     for tokens, code in ((["1", "0", "/"], "DIVISION_BY_ZERO"), (["1", "+"], "EXPRESSION_STACK"),
                          (["1", "2"], "EXPRESSION_STACK"), ([], "EXPRESSION_STACK"), (["netIncome"], "UNKNOWN_VALUE"),
                          (["+5"], "EXPRESSION_NUMBER"), (["05"], "EXPRESSION_NUMBER"), (["-0"], "EXPRESSION_NUMBER"),
-                         (["9" * 65], "EXPRESSION_NUMBER"), ([""], "EXPRESSION_VALUE"), (["x" * 257], "EXPRESSION_VALUE")):
+                         (["9" * 1025], "EXPRESSION_NUMBER"), ([""], "EXPRESSION_VALUE"), (["x" * 257], "EXPRESSION_VALUE")):
         response = core.submit_json(request([dict(id="bad", tokens=tokens)]))
         expect_rejection(response, code)
         if code in ("DIVISION_BY_ZERO", "EXPRESSION_STACK", "UNKNOWN_VALUE"):
@@ -152,6 +152,18 @@ def verify_rejections(core):
     expect_rejection(core.submit_json(request([dict(id="a", tokens=["1"] + ["1", "+"] * 128)])), "LIMIT")
     huge = ["9" * 64] * 17 + ["*"] * 16
     expect_rejection(core.submit_json(request([dict(id="a", tokens=huge)])), "LIMIT_RESULT")
+
+
+def verify_literal_limits(core):
+    """Literals share the 1024-character amount limit, so any amount Core returns can be passed back."""
+    longest, negative = "9" * 1024, "-" + "9" * 1023
+    values = values_of(core, [dict(id="long", tokens=[longest]), dict(id="negative", tokens=[negative]),
+                              dict(id="sum", tokens=["9" * 100, "1", "+"])])
+    expect_fraction(values["long"], Fraction(int(longest)))
+    expect_fraction(values["negative"], Fraction(int(negative)))
+    expect_fraction(values["sum"], Fraction(10 ** 100))
+    for token in ("9" * 1025, "-" + "9" * 1024):
+        expect_rejection(core.submit_json(request([dict(id="bad", tokens=[token])])), "EXPRESSION_NUMBER")
 
 
 def verify_error_ids(core):
@@ -170,6 +182,7 @@ def main():
     verify_ledger_values(core)
     verify_rounding(core)
     verify_rejections(core)
+    verify_literal_limits(core)
     verify_error_ids(core)
     print(f"Expression tests passed with {core.calls} Core calls.")
 

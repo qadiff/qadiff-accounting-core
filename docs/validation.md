@@ -2,6 +2,11 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-25 · Expression literals up to 1024 characters
+
+- `tests/test_expressions.py` passed 30 Core calls, including 1024-character positive and negative literals, a 100-digit sum and rejection of 1025-character literals. The schema agreed with the executable on 14 examples and 139 boundary cases, including a 300-digit literal with a trailing newline, which both reject.
+- A 15.8 MB request of 120 expressions, each multiplying 64 random 1024-digit literals and dividing them back out, took 12.2 s on this machine. The same shape with 64-digit literals took 6.1 s at 15.5 MB. Both are below the 14.8 s adversarial value-name request measured earlier.
+
 ## 2026-11-25 · Review fixes for registers, expressions and worksheets
 
 - An independent review timed `calculateWorksheet` at the documented limits: 1000 entries, 20000 postings and 20000 accounts took 71.5 s with all entries adjusting, and 194.6 s over 100 units. Building every view from the validated rows, with hash lookups for account kinds and adjusting ids, reduced these to 10.5 s and 10.0 s on this machine. Expressions naming 2000 × 128 values of a 20000-account ledger fell from 17.5 s to 4.6 s. The slowest adversarial expression request, with 1000-digit intermediate products, took 14.8 s.

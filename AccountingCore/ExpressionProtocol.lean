@@ -21,10 +21,11 @@ private def token (j : Json) : Except String Token := do
   | "min" => pure (.operator .minimum)
   | text =>
     -- A token that starts like a number must be a canonical integer; anything else names a value.
+    -- Literals share the §1 amount limit, so any amount Core returns can be passed back as a literal.
     if text.front.isDigit || ((text.front == '-' || text.front == '+') && 1 < text.length) then
-      let number := "EXPRESSION_NUMBER: expected a canonical integer of at most 64 characters"
+      let number := "EXPRESSION_NUMBER: expected a canonical integer of at most 1024 characters"
       let some n := text.toInt? | throw number
-      ensure (text.length ≤ 64 && toString n == text) number
+      ensure (text.length ≤ maxAmountLength && toString n == text) number
       pure (.number n)
     else
       ensure (!text.isEmpty && text.length ≤ 256) "EXPRESSION_VALUE: a value name has 1 to 256 characters"

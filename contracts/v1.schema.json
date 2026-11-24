@@ -1452,9 +1452,16 @@
       "$comment": "Core limits the combined section lines across all units to 20000 and compares the complete reference result including multiplicity."
     },
     "expressionToken": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 256
+      "anyOf": [
+        {
+          "$ref": "#/$defs/amount"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      ]
     },
     "expression": {
       "type": "object",

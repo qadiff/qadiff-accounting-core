@@ -200,7 +200,7 @@ The proposed ledger passes the §2 gate. The result is `{movements, balances, op
 
 `calculateExpressions` evaluates postfix expressions with exact rational arithmetic. With a ledger, the expressions can name the trial balance and statements of one unit, so a value derived from the books is computed from Core's own results. Request: `{protocolVersion:1, operation:"calculateExpressions", expressions, ledger?}`. `ledger` is `{input, reporting, unit}`. It passes the §2 and §8 gates, and `unit` must be declared.
 
-Each of at most 2000 expressions is `{id, tokens, rounding?}` with a unique id and at most 256 tokens. A token is `+`, `-`, `*`, `/`, `max` or `min`, a canonical integer string of at most 64 characters, or a value name. A token that starts with a digit, or with a sign followed by more characters, must be a canonical integer (`EXPRESSION_NUMBER`). Value names:
+Each of at most 2000 expressions is `{id, tokens, rounding?}` with a unique id and at most 256 tokens. A token is `+`, `-`, `*`, `/`, `max` or `min`, a canonical integer string of at most 1024 characters (the §1 amount limit, so any amount Core returns can be passed back as a literal), or a value name of at most 256 characters. A token that starts with a digit, or with a sign followed by more characters, must be a canonical integer (`EXPRESSION_NUMBER`). Value names:
 
 | Name | Value |
 |---|---|
