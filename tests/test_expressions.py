@@ -8,7 +8,8 @@ from fractions import Fraction
 from core_process import CoreProcess, DEFAULT_BINARY, ROOT, expect_rejection
 from test_rates import reference
 
-OPERATORS = {"+": lambda a, b: a + b, "-": lambda a, b: a - b, "*": lambda a, b: a * b, "/": lambda a, b: a / b}
+OPERATORS = {"+": lambda a, b: a + b, "-": lambda a, b: a - b, "*": lambda a, b: a * b, "/": lambda a, b: a / b,
+             "max": max, "min": min}
 
 
 def evaluate(tokens, values):
@@ -67,7 +68,7 @@ def random_expression(rng, names):
     tokens, depth = [], 0
     for _ in range(rng.randint(1, 12)):
         if depth >= 2 and rng.random() < 0.5:
-            tokens.append(rng.choice(["+", "-", "*", "/"]))
+            tokens.append(rng.choice(["+", "-", "*", "/", "max", "min"]))
             depth -= 1
         else:
             tokens.append(rng.choice(names) if names and rng.random() < 0.4 else str(rng.randint(-10 ** 6, 10 ** 6)))
@@ -92,6 +93,11 @@ def verify_ledger_values(core):
         expect_fraction(result[f"n{index}"], values[name])
     expect_fraction(result["balance"], Fraction(0))
     expect_fraction(result["cash"], Fraction(0))
+    clamp = values_of(core, [dict(id="up", tokens=["-3", "0", "max"]), dict(id="down", tokens=["1", "3", "/", "-1", "min"]),
+                             dict(id="loss", tokens=["0", "netIncome", "-", "0", "max"])], ledger)
+    expect_fraction(clamp["up"], Fraction(0))
+    expect_fraction(clamp["down"], Fraction(-1))
+    expect_fraction(clamp["loss"], Fraction(0))
     rng = random.Random(20261125)
     generated = [dict(id=f"r{index}", tokens=random_expression(rng, names)) for index in range(300)]
     exact = {}

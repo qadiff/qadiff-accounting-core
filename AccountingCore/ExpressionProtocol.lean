@@ -17,6 +17,8 @@ private def token (j : Json) : Except String Token := do
   | "-" => pure (.operator .subtract)
   | "*" => pure (.operator .multiply)
   | "/" => pure (.operator .divide)
+  | "max" => pure (.operator .maximum)
+  | "min" => pure (.operator .minimum)
   | text =>
     -- A token that starts like a number must be a canonical integer; anything else names a value.
     if text.front.isDigit || ((text.front == '-' || text.front == '+') && 1 < text.length) then

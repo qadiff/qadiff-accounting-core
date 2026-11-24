@@ -1,5 +1,9 @@
 # Change log
 
+## Expression maximum and minimum — 2026-11-25
+
+- Add the `max` and `min` operators to `calculateExpressions`, so increases and releases can be split from a signed difference in Core.
+
 ## Worksheet views, entry totals and cost-volume-profit — 2026-11-25
 
 - Add `calculateWorksheet`, which returns statements, trial balance and totals, the eight-column worksheet with its profit line and column totals, account ledgers with running balances and entry totals in one request.

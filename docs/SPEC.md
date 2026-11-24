@@ -200,7 +200,7 @@ The proposed ledger passes the §2 gate. The result is `{movements, balances, op
 
 `calculateExpressions` evaluates postfix expressions with exact rational arithmetic. With a ledger, the expressions can name the trial balance and statements of one unit, so a value derived from the books is computed from Core's own results. Request: `{protocolVersion:1, operation:"calculateExpressions", expressions, ledger?}`. `ledger` is `{input, reporting, unit}`. It passes the §2 and §8 gates, and `unit` must be declared.
 
-Each of at most 2000 expressions is `{id, tokens, rounding?}` with a unique id and at most 256 tokens. A token is `+`, `-`, `*` or `/`, a canonical integer string of at most 64 characters, or a value name. A token that starts with a digit, or with a sign followed by more characters, must be a canonical integer (`EXPRESSION_NUMBER`). Value names:
+Each of at most 2000 expressions is `{id, tokens, rounding?}` with a unique id and at most 256 tokens. A token is `+`, `-`, `*`, `/`, `max` or `min`, a canonical integer string of at most 64 characters, or a value name. A token that starts with a digit, or with a sign followed by more characters, must be a canonical integer (`EXPRESSION_NUMBER`). Value names:
 
 | Name | Value |
 |---|---|
@@ -209,7 +209,7 @@ Each of at most 2000 expressions is `{id, tokens, rounding?}` with a unique id a
 | `assets`, `liabilities`, `equity`, `openingUnclosedIncome`, `totalEquity`, `cash` | The balance sheet totals; `cash` is `cashAndEquivalents` |
 | `openingCash`, `operating`, `investing`, `financing`, `netChange` | The cash flow amounts |
 
-Operators take the two values below them; `a b -` is `a - b`. Division is exact. An expression must leave exactly one value (`EXPRESSION_STACK:<id>`), must not divide by zero (`DIVISION_BY_ZERO:<id>`) and may name only values of the supplied ledger (`UNKNOWN_VALUE:<id>:<name>`).
+Operators take the two values below them; `a b -` is `a - b` and `a b max` is the larger of the two. Division is exact. An expression must leave exactly one value (`EXPRESSION_STACK:<id>`), must not divide by zero (`DIVISION_BY_ZERO:<id>`) and may name only values of the supplied ledger (`UNKNOWN_VALUE:<id>:<name>`).
 
 The result is `{values}` with one `{id, numerator, denominator}` per expression, in request order. The fraction is in lowest terms with a positive denominator, so an integer value has denominator `1`. With `rounding` (a §9 rule), the value is also rounded once at the rule's scale and returned as `amount` and `scale`. Lean proves that the postfix form of an expression tree evaluates to the tree's exact value (`evaluate_postfix`).
 

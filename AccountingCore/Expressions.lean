@@ -4,7 +4,7 @@ import AccountingCore.Rate
 /-! Exact rational expressions in postfix notation over integer literals and named ledger values. -/
 namespace AccountingCore
 
-inductive Operator | add | subtract | multiply | divide
+inductive Operator | add | subtract | multiply | divide | maximum | minimum
   deriving Repr, BEq, DecidableEq
 
 inductive Token where
@@ -18,6 +18,8 @@ def Operator.apply : Operator → Rat → Rat → Except String Rat
   | .subtract, a, b => pure (a - b)
   | .multiply, a, b => pure (a * b)
   | .divide, a, b => if b = 0 then throw "DIVISION_BY_ZERO" else pure (a / b)
+  | .maximum, a, b => pure (max a b)
+  | .minimum, a, b => pure (min a b)
 
 /-- Apply one token to the evaluation stack. -/
 def Token.step (lookup : String → Option Rat) (stack : List Rat) : Token → Except String (List Rat)
