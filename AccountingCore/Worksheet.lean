@@ -1,0 +1,232 @@
+import AccountingCore.Statements
+import AccountingCore.Proofs
+
+/-! Bookkeeping views of a validated ledger: debit/credit columns, the eight-column worksheet,
+account ledgers with running balances, entry totals and cost-volume-profit tables. -/
+namespace AccountingCore
+
+/-- A signed balance as nonnegative debit and credit columns. -/
+def sides (amount : Int) : Int × Int := if 0 ≤ amount then (amount, 0) else (0, -amount)
+
+theorem sides_spec (amount : Int) :
+    (sides amount).1 - (sides amount).2 = amount ∧ 0 ≤ (sides amount).1 ∧ 0 ≤ (sides amount).2 := by
+  unfold sides; split <;> omega
+
+/-! ## Entry totals -/
+
+/-- Gross debit and credit of one entry in one unit. The entry need not balance. -/
+def entryTotals (entry : Entry) (unit : String) : Int × Int :=
+  let amounts := (entry.postings.filter (·.key.unit == unit)).map (·.amount)
+  ((amounts.map fun a => if 0 < a then a else 0).sum, (amounts.map fun a => if a < 0 then -a else 0).sum)
+
+theorem entryTotals_balance (entry : Entry) (unit : String) :
+    (entryTotals entry unit).1 - (entryTotals entry unit).2 = unitTotal entry.postings unit := by
+  rw [unitTotal_eq_sum]
+  simp only [entryTotals]
+  induction (entry.postings.filter (·.key.unit == unit)).map (·.amount) with
+  | nil => rfl
+  | cons a as ih => simp only [List.map_cons, List.sum_cons]; split <;> split <;> omega
+
+/-! ## Account ledgers -/
+
+structure LedgerLine where
+  entry : String
+  debit : Int
+  credit : Int
+  balance : Int
+  deriving Repr, BEq, DecidableEq
+
+/-- The entries that post to `key`, each with its debit, credit and the running balance after it. -/
+def ledgerLines (key : Key) : Int → List Entry → List LedgerLine
+  | _, [] => []
+  | balance, entry :: rest =>
+    if entry.postings.any (·.key == key) then
+      let (debit, credit) := turnover entry.postings key
+      let after := balance + debit - credit
+      ⟨entry.id, debit, credit, after⟩ :: ledgerLines key after rest
+    else ledgerLines key balance rest
+
+/-- The balance after the last line, or the opening balance when nothing posts to the key. -/
+def ledgerEnd (opening : Int) (lines : List LedgerLine) : Int := lines.foldl (fun _ line => line.balance) opening
+
+private theorem net_absent' {ps : List Posting} {k : Key} (absent : ps.any (·.key == k) = false) : net ps k = 0 := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    simp only [List.any_cons, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at absent
+    simp [net, absent.1, ih absent.2]
+
+/-- An account ledger ends at the opening balance plus the account's net movement. -/
+theorem ledgerLines_end (key : Key) (entries : List Entry) (opening : Int) :
+    ledgerEnd opening (ledgerLines key opening entries) = opening + net (entries.flatMap (·.postings)) key := by
+  induction entries generalizing opening with
+  | nil => simp [ledgerLines, ledgerEnd, net]
+  | cons entry rest ih =>
+    simp only [ledgerLines, List.flatMap_cons, net_append]
+    split
+    · have movement := net_eq_debits_sub_credits entry.postings key
+      simp only [debits, credits] at movement
+      simp only [ledgerEnd, List.foldl_cons] at ih ⊢
+      rw [ih]
+      omega
+    · rename_i absent
+      rw [net_absent' (Bool.not_eq_true _ ▸ absent), Int.zero_add]
+      exact ih opening
+
+/-! ## The eight-column worksheet -/
+
+structure WorksheetRow where
+  key : Key
+  trial : Int × Int
+  adjustment : Int × Int
+  income : Int × Int
+  position : Int × Int
+  deriving Repr
+
+/-- The ledger without the adjusting entries. -/
+def unadjustedInput (input : Input) (adjusting : String → Bool) : Input :=
+  { input with entries := input.entries.filter (!adjusting ·.id) }
+
+def adjustmentPostings (input : Input) (adjusting : String → Bool) : List Posting :=
+  (input.entries.filter (adjusting ·.id)).flatMap (·.postings)
+
+def isIncomeKind (kind : AccountKind) : Bool := kind == .revenue || kind == .expense
+
+/-- One account's unadjusted balance, adjustments, and adjusted balance in the income-statement or
+balance-sheet columns, each as debit and credit. -/
+def worksheetRow (input : Input) (adjusting : String → Bool) (kindOf : String → AccountKind) (k : Key) :
+    WorksheetRow :=
+  let closing := (rowFor input k).closing
+  let income := isIncomeKind (kindOf k.account)
+  { key := k, trial := sides (rowFor (unadjustedInput input adjusting) k).closing,
+    adjustment := turnover (adjustmentPostings input adjusting) k,
+    income := if income then sides closing else (0, 0), position := if income then (0, 0) else sides closing }
+
+def worksheetRows (input : Input) (adjusting : String → Bool) (kindOf : String → AccountKind) (unit : String) :
+    List WorksheetRow :=
+  ((keys input).filter (·.unit == unit)).map (worksheetRow input adjusting kindOf)
+
+/-- The profit that balances the income-statement columns; negative for a loss. -/
+def worksheetProfit (rows : List WorksheetRow) : Int := (rows.map fun r => r.income.2 - r.income.1).sum
+
+private def columnSum (rows : List WorksheetRow) (column : WorksheetRow → Int × Int) : Int :=
+  (rows.map fun r => (column r).1 - (column r).2).sum
+
+private theorem net_partition (entries : List Entry) (keep : Entry → Bool) (k : Key) :
+    net (entries.flatMap (·.postings)) k =
+      net ((entries.filter (!keep ·)).flatMap (·.postings)) k + net ((entries.filter keep).flatMap (·.postings)) k := by
+  induction entries with
+  | nil => rfl
+  | cons e es ih => by_cases h : keep e <;> simp [h, net_append, ih] <;> omega
+
+/-- In every row the trial balance plus the adjustments is the adjusted balance in its statement columns. -/
+theorem worksheetRow_columns (input : Input) (adjusting : String → Bool) (kindOf : String → AccountKind) (k : Key) :
+    let r := worksheetRow input adjusting kindOf k
+    r.trial.1 - r.trial.2 + (r.adjustment.1 - r.adjustment.2) = (rowFor input k).closing ∧
+      r.income.1 - r.income.2 + (r.position.1 - r.position.2) = (rowFor input k).closing := by
+  have trial := (sides_spec (rowFor (unadjustedInput input adjusting) k).closing).1
+  have adjusted := (sides_spec (rowFor input k).closing).1
+  have movement := net_eq_debits_sub_credits (adjustmentPostings input adjusting) k
+  have split := net_partition input.entries (adjusting ·.id) k
+  simp only [debits, credits] at movement
+  simp only [worksheetRow]
+  constructor
+  · rw [trial, ← movement, row_closing_eq_opening_add_net, row_closing_eq_opening_add_net]
+    simp only [unadjustedInput, adjustmentPostings, movements] at split ⊢
+    omega
+  · split <;> simp <;> omega
+
+/-- The column sums of the rows of any keys, in terms of their unadjusted, adjustment and adjusted balances. -/
+private theorem worksheet_sums (input : Input) (adjusting : String → Bool) (kindOf : String → AccountKind)
+    (ks : List Key) :
+    let rows := ks.map (worksheetRow input adjusting kindOf)
+    columnSum rows (·.trial) = (ks.map fun k => (rowFor (unadjustedInput input adjusting) k).closing).sum ∧
+      columnSum rows (·.adjustment) = (ks.map (net (adjustmentPostings input adjusting))).sum ∧
+      columnSum rows (·.income) + worksheetProfit rows = 0 ∧
+      columnSum rows (·.position) - worksheetProfit rows = (ks.map fun k => (rowFor input k).closing).sum := by
+  induction ks with
+  | nil => simp [columnSum, worksheetProfit]
+  | cons k ks ih =>
+    have columns := (worksheetRow_columns input adjusting kindOf k).2
+    have trial : (worksheetRow input adjusting kindOf k).trial.1 - (worksheetRow input adjusting kindOf k).trial.2 =
+        (rowFor (unadjustedInput input adjusting) k).closing := (sides_spec _).1
+    have adjustment : (worksheetRow input adjusting kindOf k).adjustment.1 -
+        (worksheetRow input adjusting kindOf k).adjustment.2 = net (adjustmentPostings input adjusting) k :=
+      (net_eq_debits_sub_credits _ k).symm
+    simp only [columnSum, worksheetProfit, List.map_cons, List.sum_cons] at ih ⊢
+    omega
+
+/-- For a validated ledger the worksheet balances: the trial-balance and adjustment columns, and the
+income-statement and balance-sheet columns once the profit line is added. -/
+theorem worksheet_balanced {input : Input} (valid : validateLedger input = .ok ()) {u : UnitDef} (hu : u ∈ input.units)
+    (adjusting : String → Bool) (kindOf : String → AccountKind) :
+    let rows := worksheetRows input adjusting kindOf u.id
+    columnSum rows (·.trial) = 0 ∧ columnSum rows (·.adjustment) = 0 ∧
+      columnSum rows (·.income) + worksheetProfit rows = 0 ∧
+      columnSum rows (·.position) - worksheetProfit rows = 0 := by
+  have ⟨ho, he⟩ := validateLedger_balanced valid u hu
+  obtain ⟨trial, adjustment, income, position⟩ :=
+    worksheet_sums input adjusting kindOf ((keys input).filter (·.unit == u.id))
+  have in_ledger {ps : List Posting} (sub : ∀ p ∈ ps, p ∈ input.opening ++ movements input) :
+      ∀ p ∈ ps, p.key ∈ keys input := fun p hp => mem_keys.mpr ⟨p, sub p hp, rfl⟩
+  -- The ledger without its adjusting entries still has balanced opening and entries.
+  have unadjusted := sum_net_keys ((unadjustedInput input adjusting).opening ++ movements (unadjustedInput input adjusting))
+    (keys_nodup input)
+    (in_ledger fun p hp => by
+      simp only [List.mem_append, movements, unadjustedInput, List.mem_flatMap, List.mem_filter] at hp ⊢
+      rcases hp with h | ⟨e, ⟨he', _⟩, hp⟩
+      · exact Or.inl h
+      · exact Or.inr ⟨e, he', hp⟩) (·.unit == u.id)
+  rw [← unitTotal_eq_sum, opening_plus_journal_balance (unadjustedInput input adjusting) u.id ho fun e he' => by
+    simp only [unadjustedInput, List.mem_filter] at he'; exact he e he'.1] at unadjusted
+  have adjusted := sum_net_keys (adjustmentPostings input adjusting) (keys_nodup input)
+    (in_ledger fun p hp => by
+      simp only [adjustmentPostings, List.mem_flatMap, List.mem_filter] at hp
+      obtain ⟨e, ⟨he', _⟩, hp⟩ := hp
+      exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨e, he', hp⟩)) (·.unit == u.id)
+  rw [← unitTotal_eq_sum, adjustmentPostings, journal_balance _ u.id fun e he' => by
+    simp only [List.mem_filter] at he'; exact he e he'.1] at adjusted
+  have closing := (validated_trial_balance valid hu).1
+  rw [unit_rows, List.map_map] at closing
+  unfold worksheetRows
+  refine ⟨?_, ?_, income, ?_⟩
+  · rw [trial]
+    simpa [row_closing_eq_opening_add_net, ← net_append, unadjustedInput] using unadjusted
+  · rw [adjustment]; simpa [adjustmentPostings] using adjusted
+  · rw [position]; simpa [Function.comp_def] using closing
+
+/-! ## Cost, volume and profit -/
+
+structure CostVolumeProfit where
+  price : Int
+  variableCost : Int
+  fixedCost : Int
+  deriving Repr
+
+def CostVolumeProfit.sales (c : CostVolumeProfit) (quantity : Int) : Int := c.price * quantity
+def CostVolumeProfit.totalCost (c : CostVolumeProfit) (quantity : Int) : Int := c.fixedCost + c.variableCost * quantity
+def CostVolumeProfit.profit (c : CostVolumeProfit) (quantity : Int) : Int := c.sales quantity - c.totalCost quantity
+
+/-- Fixed cost divided by the unit contribution margin, when the margin is positive. -/
+def CostVolumeProfit.breakEven (c : CostVolumeProfit) : Option Rat :=
+  if c.variableCost < c.price then some ((c.fixedCost : Rat) / ((c.price - c.variableCost : Int) : Rat)) else none
+
+/-- Profit is the contribution margin per unit times the quantity, less fixed cost. -/
+theorem CostVolumeProfit.profit_eq (c : CostVolumeProfit) (quantity : Int) :
+    c.profit quantity = (c.price - c.variableCost) * quantity - c.fixedCost := by
+  simp only [CostVolumeProfit.profit, CostVolumeProfit.sales, CostVolumeProfit.totalCost, Int.sub_mul]
+  omega
+
+/-- At the break-even quantity the exact profit is zero. -/
+theorem CostVolumeProfit.breakEven_profit (c : CostVolumeProfit) (q : Rat) (h : c.breakEven = some q) :
+    ((c.price - c.variableCost : Int) : Rat) * q - c.fixedCost = 0 := by
+  unfold CostVolumeProfit.breakEven at h
+  split at h
+  · rename_i margin
+    cases h
+    have : ((c.price - c.variableCost : Int) : Rat) ≠ 0 := by
+      exact_mod_cast Int.ne_of_gt (Int.sub_pos.mpr margin)
+    rw [Rat.mul_comm, Rat.div_mul_cancel this, Rat.sub_self]
+  · cases h
+
+end AccountingCore

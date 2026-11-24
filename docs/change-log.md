@@ -1,5 +1,11 @@
 # Change log
 
+## Worksheet views, entry totals and cost-volume-profit — 2026-11-25
+
+- Add `calculateWorksheet`, which returns statements, trial balance and totals, the eight-column worksheet with its profit line and column totals, account ledgers with running balances and entry totals in one request.
+- Add `calculateEntryTotals` for unbalanced drafts and `calculateCostVolumeProfit` for CVP tables and exact break-even points.
+- Prove the worksheet row and column identities, account-ledger end balances, entry totals and the CVP identities.
+
 ## Exact expressions over ledger values — 2026-11-25
 
 - Add `calculateExpressions`: exact rational postfix expressions that may name one unit's trial balance and statement values, with optional rounding. Prove that postfix evaluation computes the exact value of the expression tree.

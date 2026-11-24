@@ -17,6 +17,8 @@ Use `calculateRegister` to value receivables, payables, FIFO or moving-average i
 
 Use `calculateExpressions` to evaluate exact formulas, optionally over a ledger's trial balance and statement values. [Expression specification](docs/SPEC.md#12-exact-expressions-over-ledger-values)
 
+Use `calculateWorksheet` for the eight-column worksheet, account ledgers and trial-balance totals of a ledger. Use `calculateEntryTotals` for draft entry totals and `calculateCostVolumeProfit` for CVP tables. [View specification](docs/SPEC.md#13-worksheet-views-entry-totals-and-cost-volume-profit)
+
 Use `calculateClosing` and `checkClosing` to transfer selected balances to a caller-supplied clearing account by unit, then open the next period from the nonzero post-closing balances. [Closing specification](docs/SPEC.md#10-closing-transfers-and-next-opening)
 
 ```mermaid

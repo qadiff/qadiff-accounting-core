@@ -2,6 +2,11 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-25 · Worksheet views, entry totals and CVP
+
+- The standard-axiom audit passed for 76 public theorems, including the worksheet, ledger, entry-total and CVP theorems. `lake env leanchecker --fresh` passed for both roots.
+- `python3 tests/test_worksheets.py` passed 306 Core calls against an independent model. The calls covered the eight-column lesson figures from the browser tests, multi-unit ledgers with adjusting-only accounts, profit, loss and zero profit, 40 seeded random ledgers, draft entry totals, every CVP rounding mode and limit, and each rejection. The schema agreed with the executable on 14 examples and 135 boundary cases. The other suites passed unchanged.
+
 ## 2026-11-25 · Exact expressions
 
 - The standard-axiom audit passed for 69 public theorems, including `evaluate_postfix`. `lake env leanchecker --fresh` passed for both roots.

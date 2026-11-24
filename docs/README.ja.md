@@ -31,6 +31,10 @@ lake build
 
 `calculateExpressions` は整数と四則演算の後置記法の式を有理数のまま計算します。帳簿を渡すと、勘定の期首・借方・貸方・期末残高や3表の合計を名前で参照できます。[式の仕様](SPEC.md#12-exact-expressions-over-ledger-values)
 
+## 精算表・元帳・CVP
+
+`calculateWorksheet` は財務3表、試算表と合計、8桁精算表（当期純利益の行と列合計を含む）、残高付きの勘定元帳、仕訳ごとの借方・貸方合計を1回で返します。入力途中の仕訳には `calculateEntryTotals`、損益分岐の表には `calculateCostVolumeProfit` を使います。[仕様](SPEC.md#13-worksheet-views-entry-totals-and-cost-volume-profit)
+
 ## 締切仕訳と繰越
 
 `calculateClosing` に締める科目と振替先を渡すと、単位ごとに貸借が一致する振替仕訳と締切後元帳が得られます。締切後の `carryForward` を翌期首へ渡します。締切仕訳と元帳は `checkClosing` で照合できます。当期の3表には、決算整理を反映した締切前の元帳を使います。[JSON入力例](../examples/calculate-closing.json) · [締切の仕様](SPEC.md#10-closing-transfers-and-next-opening)

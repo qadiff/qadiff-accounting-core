@@ -1,0 +1,9 @@
+{
+  "protocolVersion": 1,
+  "operation": "calculateCostVolumeProfit",
+  "price": "1200",
+  "variableCost": "720",
+  "fixedCost": "96000",
+  "maxQuantity": 400,
+  "rounding": { "mode": "halfAwayFromZero", "scale": 0 }
+}

@@ -6,3 +6,4 @@ import AccountingCore.Closing
 import AccountingCore.Allocation
 import AccountingCore.Registers
 import AccountingCore.Expressions
+import AccountingCore.Worksheet

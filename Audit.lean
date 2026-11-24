@@ -70,3 +70,10 @@ import AccountingCore.Protocol
 #print axioms AccountingCore.issueStock_conserves
 #print axioms AccountingCore.disposalSplit_bounds
 #print axioms AccountingCore.evaluate_postfix
+#print axioms AccountingCore.sides_spec
+#print axioms AccountingCore.entryTotals_balance
+#print axioms AccountingCore.ledgerLines_end
+#print axioms AccountingCore.worksheetRow_columns
+#print axioms AccountingCore.worksheet_balanced
+#print axioms AccountingCore.CostVolumeProfit.profit_eq
+#print axioms AccountingCore.CostVolumeProfit.breakEven_profit

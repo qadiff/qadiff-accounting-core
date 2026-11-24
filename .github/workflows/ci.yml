@@ -25,6 +25,7 @@ jobs:
       - run: python3 tests/test_closing.py
       - run: python3 tests/test_registers.py
       - run: python3 tests/test_expressions.py
+      - run: python3 tests/test_worksheets.py
       - name: Validate the versioned JSON contract
         run: |
           python3 -m venv .schema-venv

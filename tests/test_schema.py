@@ -14,7 +14,9 @@ def verify_examples(core, validator):
     }
     for name, valid in (("calculate", None), ("check", True), ("check-wrong", False),
                         ("calculate-statements", None), ("calculate-rate", None), ("calculate-closing", None),
-                        ("calculate-register", None), ("calculate-expressions", None)):
+                        ("calculate-register", None), ("calculate-expressions", None),
+                        ("calculate-worksheet", None), ("calculate-entry-totals", None),
+                        ("calculate-cost-volume-profit", None)):
         raw = (ROOT / f"examples/{name}.json").read_text(encoding="utf-8")
         request = json.loads(raw)
         validator.validate(request)
@@ -178,6 +180,54 @@ def verify_expressions(core, validator):
         agree(json.dumps(request), valid)
 
 
+def verify_worksheets(core, validator):
+    """Worksheet, entry-total and cost-volume-profit requests that the schema and Core both accept or both reject."""
+    def agree(request, expected):
+        raw = json.dumps(request)
+        assert validator.is_valid(json.loads(raw)) is expected, raw
+        assert core.submit(raw)["ok"] is expected, raw
+
+    def core_only(request):
+        """Valid for the schema; Core rejects it because the rule spans several records."""
+        raw = json.dumps(request)
+        assert validator.is_valid(json.loads(raw)), raw
+        assert core.submit(raw)["ok"] is False, raw
+
+    def load(name):
+        return json.loads((ROOT / f"examples/{name}.json").read_text(encoding="utf-8"))
+
+    worksheet, totals, cvp = (load(n) for n in ("calculate-worksheet", "calculate-entry-totals",
+                                                "calculate-cost-volume-profit"))
+    for adjusting, valid in (([], True), (["e4", "e4"], False), (["e4"], True),
+                             ("e4", False), ([""], False), ([" e4"], False)):
+        agree(dict(worksheet, adjustingEntries=adjusting), valid)
+    agree({k: v for k, v in worksheet.items() if k != "adjustingEntries"}, False)
+    agree(dict(worksheet, surprise=1), False)
+    core_only(dict(worksheet, adjustingEntries=["unknown"]))
+    core_only(dict(worksheet, reporting={"accounts": [], "cashAllocations": []}))  # classification missing
+    agree({k: v for k, v in totals.items() if k != "units"}, False)
+    agree(dict(totals, units=[]), False)
+    agree(dict(totals, entries=[]), True)
+    agree(dict(totals, entries=[{"id": "x", "postings": []}]), False)
+    core_only(dict(totals, entries=[totals["entries"][0], totals["entries"][0]]))  # duplicate entry id
+    core_only(dict(totals, units=[totals["units"][0], totals["units"][0]]))  # duplicate unit
+    agree(dict(totals, surprise=1), False)
+    for field, value, valid in (
+        ("price", "9" * 64, True), ("price", "9" * 65, False), ("price", "-" + "9" * 63, True),
+        ("price", "-" + "9" * 64, False), ("price", "01", False), ("price", "-0", False), ("price", 5, False),
+        ("variableCost", "0", True), ("variableCost", "1" * 65, False),
+        ("fixedCost", "-5", True), ("fixedCost", "1" * 65, False),
+        ("maxQuantity", 0, True), ("maxQuantity", 2.0, True), ("maxQuantity", 100000, True),
+        ("maxQuantity", 100001, False), ("maxQuantity", -1, False), ("maxQuantity", 1.5, False),
+        ("maxQuantity", "5", False),
+        ("rounding", {"mode": "floor", "scale": 18}, True), ("rounding", {"mode": "floor", "scale": 19}, False),
+        ("rounding", {"mode": "halfEven", "scale": 0}, False), ("rounding", "floor", False),
+    ):
+        agree(dict(cvp, **{field: value}), valid)
+    agree({k: v for k, v in cvp.items() if k != "rounding"}, False)
+    agree(dict(cvp, surprise=1), False)
+
+
 def main():
     schema = json.loads((ROOT / "contracts/v1.schema.json").read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
@@ -187,6 +237,7 @@ def main():
     example_count = core.calls
     verify_boundaries(core, validator)
     verify_expressions(core, validator)
+    verify_worksheets(core, validator)
     print(f"Schema conformance, {example_count} executable examples and "
           f"{core.calls - example_count} boundary cases passed.")
 

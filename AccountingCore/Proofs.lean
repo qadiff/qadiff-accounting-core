@@ -180,7 +180,7 @@ theorem unitTotal_eq_sum (ps : List Posting) (u : String) :
   | cons p ps ih => by_cases h : p.key.unit = u <;> simp [unitTotal, h, ih]
 
 /-- The rows of one unit, as rows of that unit's keys. -/
-private theorem unit_rows (i : Input) (u : String) :
+theorem unit_rows (i : Input) (u : String) :
     (specifiedRows i).filter (·.key.unit == u) = ((keys i).filter (·.unit == u)).map (rowFor i) := by
   rw [specifiedRows_eq, List.filter_map]; rfl
 

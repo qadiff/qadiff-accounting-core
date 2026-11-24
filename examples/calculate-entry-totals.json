@@ -1,0 +1,15 @@
+{
+  "protocolVersion": 1,
+  "operation": "calculateEntryTotals",
+  "units": [{ "id": "JPY", "scale": 0 }, { "id": "USD", "scale": 2 }],
+  "entries": [
+    { "id": "draft", "postings": [
+      { "account": "cash", "unit": "JPY", "amount": "100" },
+      { "account": "sales", "unit": "JPY", "amount": "-40" } ] },
+    { "id": "two-units", "postings": [
+      { "account": "cash", "unit": "JPY", "amount": "10" },
+      { "account": "sales", "unit": "JPY", "amount": "-10" },
+      { "account": "cash", "unit": "USD", "amount": "700" },
+      { "account": "sales", "unit": "USD", "amount": "-700" } ] }
+  ]
+}

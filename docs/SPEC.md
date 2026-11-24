@@ -212,3 +212,20 @@ Each of at most 2000 expressions is `{id, tokens, rounding?}` with a unique id a
 Operators take the two values below them; `a b -` is `a - b`. Division is exact. An expression must leave exactly one value (`EXPRESSION_STACK:<id>`), must not divide by zero (`DIVISION_BY_ZERO:<id>`) and may name only values of the supplied ledger (`UNKNOWN_VALUE:<id>:<name>`).
 
 The result is `{values}` with one `{id, numerator, denominator}` per expression, in request order. The fraction is in lowest terms with a positive denominator, so an integer value has denominator `1`. With `rounding` (a §9 rule), the value is also rounded once at the rule's scale and returned as `amount` and `scale`. Lean proves that the postfix form of an expression tree evaluates to the tree's exact value (`evaluate_postfix`).
+
+## 13. Worksheet views, entry totals and cost-volume-profit
+
+These operations return bookkeeping views that applications would otherwise compute themselves. Every amount is calculated in Lean. Their request properties sit beside `protocolVersion` and `operation`, and amounts are signed minor-unit strings as in §1. Debit and credit columns are nonnegative: a signed balance `b` is shown as debit `b` when `b ≥ 0` and as credit `-b` otherwise.
+
+**`calculateWorksheet`** takes `{input, reporting, adjustingEntries}`. `adjustingEntries` lists distinct ids of entries in `input` (`ADJUSTING_ENTRIES`). The ledger and reporting pass the §2 and §8 gates. The result is:
+
+- `statements` and `ledger`: the §8 statements and the §5 trial balance of the whole ledger.
+- `worksheets`, one per unit: `rows` with each account's unadjusted balance (the ledger without the adjusting entries) as `trialDebit`/`trialCredit`, the adjusting entries' gross turnover as `adjustmentDebit`/`adjustmentCredit` (debits and credits are not netted), and the adjusted balance in `incomeDebit`/`incomeCredit` for revenue and expense accounts or `positionDebit`/`positionCredit` otherwise. `profit` is income-statement credits minus debits; `profitLine` shows it as an income-statement debit and a balance-sheet credit (reversed for a loss). `totals` sums each column, including the profit line in the last four. `trialBalance` sums the unit's opening, debit, credit and closing columns.
+- `accountLedgers`: for each account and unit, `opening`, one line per entry that posts to it (a zero amount counts) with `debit`, `credit` and the running `balance`, and `closing`.
+- `entryTotals`: each entry's `debit` and `credit` in each unit it uses, and whether they are `balanced`.
+
+Lean proves that each row's trial balance plus adjustments equals its adjusted balance, that the totals of each column pair agree for a validated ledger, and that an account ledger ends at its opening plus its net movement.
+
+**`calculateEntryTotals`** takes `{units, entries}` with the §2 unit and entry shapes and returns `{totals}` in the `entryTotals` form. The entries need not balance, so an editor can show the totals of a draft. Units must be declared and unique, and entry ids unique.
+
+**`calculateCostVolumeProfit`** takes `{price, variableCost, fixedCost, maxQuantity, rounding}`. The amounts are canonical integer strings of at most 64 characters, `maxQuantity` is a whole number from 0 to 100000 and `rounding` is a §9 rule. The result has `rows` for each quantity from 0 to `maxQuantity` with `quantity` (a JSON number), `sales = price × quantity`, `totalCost = fixedCost + variableCost × quantity` and `profit = sales - totalCost`. It also has `maxAmount`, the larger of sales and total cost at `maxQuantity`. When price exceeds variable cost, `breakEven` gives `quantity`, which is `fixedCost / (price - variableCost)`, and its `sales`. Each is `{numerator, denominator, amount, scale}`: an exact fraction in lowest terms with a positive denominator, also rounded by `rounding`. Lean proves that profit is contribution margin times quantity less fixed cost and that the exact profit at the break-even quantity is zero.

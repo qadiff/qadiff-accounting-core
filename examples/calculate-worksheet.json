@@ -1,0 +1,50 @@
+{
+  "protocolVersion": 1,
+  "operation": "calculateWorksheet",
+  "input": {
+    "units": [{ "id": "JPY", "scale": 0 }],
+    "opening": [
+      { "account": "cash", "unit": "JPY", "amount": "52000" },
+      { "account": "inventory", "unit": "JPY", "amount": "11000" },
+      { "account": "ap", "unit": "JPY", "amount": "-9000" },
+      { "account": "capital", "unit": "JPY", "amount": "-54000" }
+    ],
+    "entries": [
+      { "id": "e1", "postings": [
+        { "account": "cash", "unit": "JPY", "amount": "30000" },
+        { "account": "sales", "unit": "JPY", "amount": "-30000" } ] },
+      { "id": "e2", "postings": [
+        { "account": "purchases", "unit": "JPY", "amount": "22000" },
+        { "account": "ap", "unit": "JPY", "amount": "-22000" } ] },
+      { "id": "e3", "postings": [
+        { "account": "communications", "unit": "JPY", "amount": "6000" },
+        { "account": "cash", "unit": "JPY", "amount": "-6000" } ] },
+      { "id": "e4", "postings": [
+        { "account": "purchases", "unit": "JPY", "amount": "11000" },
+        { "account": "inventory", "unit": "JPY", "amount": "-11000" } ] },
+      { "id": "e5", "postings": [
+        { "account": "inventory", "unit": "JPY", "amount": "8000" },
+        { "account": "purchases", "unit": "JPY", "amount": "-8000" } ] },
+      { "id": "e6", "postings": [
+        { "account": "supplies", "unit": "JPY", "amount": "1400" },
+        { "account": "communications", "unit": "JPY", "amount": "-1400" } ] }
+    ]
+  },
+  "reporting": {
+    "accounts": [
+      { "account": "ap", "kind": "liability" },
+      { "account": "capital", "kind": "equity" },
+      { "account": "cash", "kind": "cash" },
+      { "account": "communications", "kind": "expense" },
+      { "account": "inventory", "kind": "asset" },
+      { "account": "purchases", "kind": "expense" },
+      { "account": "sales", "kind": "revenue" },
+      { "account": "supplies", "kind": "asset" }
+    ],
+    "cashAllocations": [
+      { "entryId": "e1", "postingIndex": 0, "parts": [{ "activity": "operating", "amount": "30000" }] },
+      { "entryId": "e3", "postingIndex": 1, "parts": [{ "activity": "operating", "amount": "-6000" }] }
+    ]
+  },
+  "adjustingEntries": ["e4", "e5", "e6"]
+}

@@ -4,6 +4,7 @@ import AccountingCore.LedgerProtocol
 import AccountingCore.RateProtocol
 import AccountingCore.RegisterProtocol
 import AccountingCore.StatementProtocol
+import AccountingCore.WorksheetProtocol
 
 namespace AccountingCore.Protocol
 open Lean
@@ -89,6 +90,12 @@ private def handle (j : Json) (requestBytes : Nat) : Except String Json := do
     unless operation == "checkRate" do
       ensure (requestBytes ≤ maxCalculateRequestBytes) "LIMIT: calculateRate request exceeds 16 MiB"
     return ← handleRate j (operation == "checkRate")
+  let byOperation : List (String × (Json → Except String Json)) :=
+    [("calculateWorksheet", handleWorksheet), ("calculateEntryTotals", handleEntryTotals),
+     ("calculateCostVolumeProfit", handleCostVolumeProfit)]
+  if let some (_, handler) := byOperation.find? (·.1 == operation) then
+    ensure (requestBytes ≤ maxCalculateRequestBytes) s!"LIMIT: {operation} request exceeds 16 MiB"
+    return envelope true [("result", ← handler j)]
   if operation == "calculateExpressions" then
     ensure (requestBytes ≤ maxCalculateRequestBytes) "LIMIT: calculateExpressions request exceeds 16 MiB"
     return envelope true [("result", ← handleExpressions j)]
@@ -104,7 +111,7 @@ private def handle (j : Json) (requestBytes : Nat) : Except String Json := do
     | "check" => pure (true, false)
     | "calculateStatements" => pure (false, true)
     | "checkStatements" => pure (true, true)
-    | _ => throw "OPERATION: expected calculate, check, calculateStatements, checkStatements, calculateRate, checkRate, calculateClosing, checkClosing, calculateRegister, or calculateExpressions"
+    | _ => throw "OPERATION: expected calculate, check, calculateStatements, checkStatements, calculateRate, checkRate, calculateClosing, checkClosing, calculateRegister, calculateExpressions, calculateWorksheet, calculateEntryTotals, or calculateCostVolumeProfit"
   unless shouldCheck do
     ensure (requestBytes ≤ maxCalculateRequestBytes) s!"LIMIT: {operation} request exceeds 16 MiB"
   let reportingFields := if shouldReport then ["reporting"] else []

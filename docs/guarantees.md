@@ -2,7 +2,7 @@
 
 Status labels are deliberately separate: **proved** means a named Lean theorem was checked; **tested** means executable cases passed; **proposed** means not implemented. No item certifies an entire accounting application.
 
-**By definition** marks a theorem whose proof only unfolds definitions (`rfl`, `decide` or the defining cases). Such a theorem shows that the code states the specification directly; it derives no further property. Of the 69 audited theorems, 12 hold by definition and 57 are derived by induction or arithmetic.
+**By definition** marks a theorem whose proof only unfolds definitions (`rfl`, `decide` or the defining cases). Such a theorem shows that the code states the specification directly; it derives no further property. Of the 76 audited theorems, 12 hold by definition and 64 are derived by induction or arithmetic.
 
 | ID | Exact scope | Evidence in 0.1.0 | Boundary |
 |---|---|---|---|
@@ -34,6 +34,9 @@ Status labels are deliberately separate: **proved** means a named Lean theorem w
 | G26 | Depreciation never releases more than the depreciable basis. A disposal leaves both parts with book value of at least their residual | **Proved** `Pool.consume_bounded` and `disposalSplit_bounds` | The caller supplies cost, residual and life |
 | G27 | A register's control totals, proposed ledger and reconciliation agree, and external differences are computed by Core | **Tested** against an independent Python oracle and the browser register tests | External balances are the caller's figures |
 | G28 | An expression's postfix form evaluates to the exact rational value of its tree. Named values are the validated ledger's trial-balance fields and statement totals | **Proved** `evaluate_postfix`. **Tested**: value names, errors and rounding against an independent model | The caller writes the expression. Its accounting meaning is the caller's |
+| G29 | Each worksheet row's trial balance plus adjustments equals its adjusted balance, and for a validated ledger every column pair of the worksheet balances, the income-statement and balance-sheet columns with the profit line | **Proved** `worksheetRow_columns`, `worksheet_balanced` and `sides_spec` | The caller marks the adjusting entries and classifies the accounts |
+| G30 | An account ledger's running balance ends at its opening plus the account's net movement. An entry's debit and credit totals differ by its unit total | **Proved** `ledgerLines_end` and `entryTotals_balance` | Entry totals do not require a balanced draft |
+| G31 | Profit is contribution margin times quantity less fixed cost, and the exact profit at the break-even quantity is zero | **Proved** `CostVolumeProfit.profit_eq` and `CostVolumeProfit.breakEven_profit` | The caller supplies price, variable cost and fixed cost |
 
 The public theorem assumptions are printed by [Audit.lean](../Audit.lean) and checked by [check_proofs.py](../scripts/check_proofs.py). The allow-list contains only Lean's standard `propext`, `Classical.choice`, and `Quot.sound`. No incomplete-proof axioms or added accounting axioms are allowed.
 

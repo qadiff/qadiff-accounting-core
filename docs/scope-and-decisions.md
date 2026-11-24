@@ -1,5 +1,11 @@
 # Scope and decisions
 
+## 2026-11-25 Bookkeeping views in Core
+
+- Compute the views an application displays in Core: the eight-column worksheet, account ledgers with running balances, trial-balance totals, entry totals and CVP tables. Browser or host code then only formats and places values.
+- Return a worksheet page's views from one request, so that they come from the same validated snapshot.
+- Allow entry totals for unbalanced drafts, which a journal editor shows while the user types. Ledger operations still require balanced entries.
+
 ## 2026-11-25 Exact expressions
 
 - Evaluate caller-written formulas in Lean with exact rationals instead of in each application. Let formulas name the ledger's own trial balance and statement values, so an answer derived from the books follows the books when they change.
