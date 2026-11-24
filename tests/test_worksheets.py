@@ -125,6 +125,9 @@ def compare_worksheet_result(result, model, label):
         t = expected["totals"]
         assert sheet["totals"] == columns(((t[0], t[1]), (t[2], t[3]), (t[4], t[5]), (t[6], t[7]))), (label, sheet["totals"], t)
         assert sheet["trialBalance"] == {k: str(v) for k, v in expected["trialBalance"].items()}, label
+        statement = next(s for s in result["statements"] if s["unit"] == sheet["unit"])["balanceSheet"]
+        assert sheet["liabilitiesAndEquity"] == str(int(statement["liabilities"]["total"]) +
+                                                    int(statement["totalEquity"])), label
     got_ledgers = {(l["account"], l["unit"]): l for l in result["accountLedgers"]}
     assert len(got_ledgers) == len(result["accountLedgers"]) == len(model["accountLedgers"]), label
     for key, ledger in model["accountLedgers"].items():
@@ -144,7 +147,11 @@ def model_cvp(data):
     top = int(data["maxQuantity"])
     rows = [dict(quantity=q, sales=str(price * q), totalCost=str(fixed + variable * q),
                  profit=str(price * q - fixed - variable * q)) for q in range(top + 1)]
-    expected = dict(rows=rows, maxAmount=str(max(price * top, fixed + variable * top)))
+    maximum = max(price * top, fixed + variable * top)
+    whole = dict(mode=data["rounding"]["mode"], scale=0)
+    ticks = [reference(dict(amount=str(maximum * k), sourceScale=0, numerator="1", denominator="4",
+                            rounding=whole))["amount"] for k in range(5)]
+    expected = dict(rows=rows, maxAmount=str(maximum), ticks=ticks)
     if price > variable:
         quantity = Fraction(fixed, price - variable)
         expected["breakEven"] = dict(quantity=rounded_fraction(quantity, data["rounding"]),
@@ -436,6 +443,7 @@ def run_cvp(core, request):
     result = response["result"]
     assert result["rows"] == expected["rows"], request
     assert result["maxAmount"] == expected["maxAmount"], (request, result["maxAmount"], expected["maxAmount"])
+    assert result["ticks"] == expected["ticks"], (request, result["ticks"], expected["ticks"])
     assert result.get("breakEven") == expected.get("breakEven"), (request, result.get("breakEven"), expected.get("breakEven"))
     assert set(result) == set(expected), (request, set(result))
     return result

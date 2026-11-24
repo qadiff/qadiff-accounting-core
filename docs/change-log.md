@@ -1,5 +1,9 @@
 # Change log
 
+## View totals for presentation — 2026-11-25
+
+- Add each unit's `liabilitiesAndEquity` to `calculateWorksheet` and five axis `ticks` to `calculateCostVolumeProfit`, so applications display these values instead of computing them.
+
 ## Review fixes — 2026-11-25
 
 - Build worksheet views from the validated trial-balance rows with hash lookups, so a worksheet at the documented limits takes about 10 s instead of over a minute. Look up expression values in a map.

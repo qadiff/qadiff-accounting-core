@@ -18,22 +18,25 @@ private def total (pairs : List (Int × Int)) : Int × Int := ((pairs.map (·.1)
 
 /-- One unit's worksheet with its profit line, column totals and trial-balance totals, and every
 amount it shows. -/
-private def unitWorksheet (sheet : List WorksheetRow) (unitRows : List Row) (unit : String) : Json × List Int :=
+private def unitWorksheet (sheet : List WorksheetRow) (unitRows : List Row) (statement : UnitStatements) :
+    Json × List Int :=
   let profit := worksheetProfit sheet
   let line := (sides profit, sides (-profit))
   let columns := [total (sheet.map (·.trial)), total (sheet.map (·.adjustment)),
     total (line.1 :: sheet.map (·.income)), total (line.2 :: sheet.map (·.position))]
   let trial := [(unitRows.map (·.opening)).sum, (unitRows.map (·.debit)).sum, (unitRows.map (·.credit)).sum,
     (unitRows.map (·.closing)).sum]
-  (Json.mkObj [("unit", toJson unit),
+  let liabilitiesAndEquity := statement.balanceSheet.liabilities.total + statement.balanceSheet.totalEquity
+  (Json.mkObj [("unit", toJson statement.unit),
     ("rows", toJson (sheet.map fun r =>
       Json.mkObj (("account", toJson r.key.account) :: columnsJson r.trial r.adjustment r.income r.position))),
     ("profit", amountJson profit),
     ("profitLine", Json.mkObj (pairJson "incomeDebit" "incomeCredit" line.1 ++
       pairJson "positionDebit" "positionCredit" line.2)),
     ("totals", Json.mkObj (columnsJson columns[0]! columns[1]! columns[2]! columns[3]!)),
-    ("trialBalance", Json.mkObj (List.zip ["opening", "debit", "credit", "closing"] (trial.map amountJson)))],
-   profit :: trial ++ columns.flatMap fun (debit, credit) => [debit, credit])
+    ("trialBalance", Json.mkObj (List.zip ["opening", "debit", "credit", "closing"] (trial.map amountJson))),
+    ("liabilitiesAndEquity", amountJson liabilitiesAndEquity)],
+   profit :: liabilitiesAndEquity :: trial ++ columns.flatMap fun (debit, credit) => [debit, credit])
 
 private def entryTotalsJson (units : List UnitDef) (entries : List Entry) : List Json :=
   entries.flatMap fun entry => (units.filter fun u => entry.postings.any (·.key.unit == u.id)).map fun u =>
@@ -56,9 +59,9 @@ def handleWorksheet (j : Json) : Except String Json := do
   let statements ← statementsFromRows input rows reporting
   ensureStatementAmounts statements
   let kinds := Std.HashMap.ofList (reporting.accounts.map fun a => (a.account, a.kind))
-  let sheets := input.units.map fun u =>
-    unitWorksheet (worksheetOf input rows adjustingIds.contains (kinds.getD · .asset) u.id)
-      (rows.filter (·.key.unit == u.id)) u.id
+  let sheets := statements.statements.map fun statement =>
+    unitWorksheet (worksheetOf input rows adjustingIds.contains (kinds.getD · .asset) statement.unit)
+      (rows.filter (·.key.unit == statement.unit)) statement
   let ledgers := rows.map fun row =>
     let lines := ledgerLines row.key row.opening input.entries
     Json.mkObj [("account", toJson row.key.account), ("unit", toJson row.key.unit), ("opening", amountJson row.opening),
@@ -103,8 +106,10 @@ def handleCostVolumeProfit (j : Json) : Except String Json := do
       ("totalCost", amountJson (model.totalCost quantity)), ("profit", amountJson (model.profit quantity))]
   let breakEven := model.breakEven.map fun q => Json.mkObj [("quantity", fraction q rule),
     ("sales", fraction ((model.price : Rat) * q) rule)]
-  return Json.mkObj ([("rows", toJson rows),
-    ("maxAmount", amountJson (max (model.sales maxQuantity) (model.totalCost maxQuantity)))] ++
+  let maxAmount := max (model.sales maxQuantity) (model.totalCost maxQuantity)
+  let ticks := (List.range 5).map fun (k : Nat) => roundRational (maxAmount * k) 4 rule.mode
+  return Json.mkObj ([("rows", toJson rows), ("maxAmount", amountJson maxAmount),
+    ("ticks", toJson (ticks.map amountJson))] ++
     match breakEven with
     | some point => [("breakEven", point)]
     | none => [])
