@@ -14,7 +14,7 @@ def verify_examples(core, validator):
     }
     for name, valid in (("calculate", None), ("check", True), ("check-wrong", False),
                         ("calculate-statements", None), ("calculate-rate", None), ("calculate-closing", None),
-                        ("calculate-register", None)):
+                        ("calculate-register", None), ("calculate-expressions", None)):
         raw = (ROOT / f"examples/{name}.json").read_text(encoding="utf-8")
         request = json.loads(raw)
         validator.validate(request)
@@ -158,6 +158,26 @@ def verify_registers(agree):
     agree(variant(register + ["events", 0, "residual"], drop=True, base=base), False)
 
 
+def verify_expressions(core, validator):
+    """Expression requests that the schema and Core both accept or both reject."""
+    def agree(raw, expected):
+        assert validator.is_valid(json.loads(raw)) is expected, raw
+        assert core.submit(raw)["ok"] is expected, raw
+
+    example = json.loads((ROOT / "examples/calculate-expressions.json").read_text(encoding="utf-8"))
+    plain = {"protocolVersion": 1, "operation": "calculateExpressions", "expressions": [{"id": "e", "tokens": ["1"]}]}
+    for request, valid in (
+        (plain, True),
+        (dict(plain, expressions=[{"id": "e", "tokens": ["1"], "extra": 1}]), False),
+        (dict(plain, expressions=[{"id": "e", "tokens": [""]}]), False),
+        (dict(plain, expressions=[{"id": "e", "tokens": ["1"], "rounding": {"mode": "floor", "scale": 19}}]), False),
+        (dict(plain, expressions=[{"id": " e", "tokens": ["1"]}]), False),
+        (dict(plain, ledger={"input": example["ledger"]["input"], "unit": "JPY"}), False),
+        (dict(example, unknown=True), False),
+    ):
+        agree(json.dumps(request), valid)
+
+
 def main():
     schema = json.loads((ROOT / "contracts/v1.schema.json").read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
@@ -166,6 +186,7 @@ def main():
     verify_examples(core, validator)
     example_count = core.calls
     verify_boundaries(core, validator)
+    verify_expressions(core, validator)
     print(f"Schema conformance, {example_count} executable examples and "
           f"{core.calls - example_count} boundary cases passed.")
 

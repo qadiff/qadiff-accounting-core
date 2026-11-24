@@ -195,3 +195,20 @@ Proposed postings use the caller's accounts. Openings accumulate per account aga
 | disposal | offset `+proceeds`, accumulated `+removed`, cost `-disposed cost`, gain or loss account `-(gain or loss)` |
 
 The proposed ledger passes the §2 gate. The result is `{movements, balances, opening, entries, ledger, reconciliation}`. `movements` has one record per event: the balance after the event for documents; quantity, amount, stock balances and lot `allocations` for inventory; gross, accumulated, book value, elapsed life and any `depreciation`, `disposedCost`, `disposedAccumulated`, `proceeds` and `gainOrLoss` for assets. `balances` lists each party's documents, including settled ones, with their original amount and balance; item stock with its remaining layers; or each asset with its residual, life and `disposed` flag. `ledger` is the §5 result of the proposed ledger. `reconciliation` gives each control account's `detail` total, its `ledger` balance, `ledgerDifference = ledger - detail` and `ledgerMatches`. With an external balance it also gives `external`, `externalDifference = external - detail` and `externalMatches`. Optional properties are omitted when they do not apply. Lean proves the allocation and value-conservation properties listed as G24 to G27 in [guarantees.md](guarantees.md).
+
+## 12. Exact expressions over ledger values
+
+`calculateExpressions` evaluates postfix expressions with exact rational arithmetic. With a ledger, the expressions can name the trial balance and statements of one unit, so a value derived from the books is computed from Core's own results. Request: `{protocolVersion:1, operation:"calculateExpressions", expressions, ledger?}`. `ledger` is `{input, reporting, unit}`. It passes the §2 and §8 gates, and `unit` must be declared.
+
+Each of at most 2000 expressions is `{id, tokens, rounding?}` with a unique id and at most 256 tokens. A token is `+`, `-`, `*` or `/`, a canonical integer string of at most 64 characters, or a value name. A token that starts with a digit, or with a sign followed by more characters, must be a canonical integer (`EXPRESSION_NUMBER`). Value names:
+
+| Name | Value |
+|---|---|
+| `opening:`, `debit:`, `credit:`, `closing:` followed by an account id | That field of the account's trial-balance row in the unit |
+| `revenue`, `expenses`, `netIncome` | The P&L totals |
+| `assets`, `liabilities`, `equity`, `openingUnclosedIncome`, `totalEquity`, `cash` | The balance sheet totals; `cash` is `cashAndEquivalents` |
+| `openingCash`, `operating`, `investing`, `financing`, `netChange` | The cash flow amounts |
+
+Operators take the two values below them; `a b -` is `a - b`. Division is exact. An expression must leave exactly one value (`EXPRESSION_STACK:<id>`), must not divide by zero (`DIVISION_BY_ZERO:<id>`) and may name only values of the supplied ledger (`UNKNOWN_VALUE:<id>:<name>`).
+
+The result is `{values}` with one `{id, numerator, denominator}` per expression, in request order. The fraction is in lowest terms with a positive denominator, so an integer value has denominator `1`. With `rounding` (a §9 rule), the value is also rounded once at the rule's scale and returned as `amount` and `scale`. Lean proves that the postfix form of an expression tree evaluates to the tree's exact value (`evaluate_postfix`).

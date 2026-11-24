@@ -1,5 +1,9 @@
 # Change log
 
+## Exact expressions over ledger values — 2026-11-25
+
+- Add `calculateExpressions`: exact rational postfix expressions that may name one unit's trial balance and statement values, with optional rounding. Prove that postfix evaluation computes the exact value of the expression tree.
+
 ## Subsidiary registers in Core — 2026-11-25
 
 - Add `calculateRegister` for receivables, payables, inventory (FIFO and moving average) and fixed assets. Core values the events, proposes the ledger in the caller's accounts and reconciles each control account with that ledger and with supplied external balances.

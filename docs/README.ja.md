@@ -27,6 +27,10 @@ lake build
 
 `calculateRegister` は売掛金・買掛金、先入先出法か移動平均法の在庫、固定資産の取引を日付順に受け取ります。残高、払出原価、減価償却、除却損益と仕訳案をすべてLeanで計算し、統制勘定を仕訳案の元帳と外部の残高に照合します。[台帳の仕様](SPEC.md#11-subsidiary-registers)
 
+## 式の正確な計算
+
+`calculateExpressions` は整数と四則演算の後置記法の式を有理数のまま計算します。帳簿を渡すと、勘定の期首・借方・貸方・期末残高や3表の合計を名前で参照できます。[式の仕様](SPEC.md#12-exact-expressions-over-ledger-values)
+
 ## 締切仕訳と繰越
 
 `calculateClosing` に締める科目と振替先を渡すと、単位ごとに貸借が一致する振替仕訳と締切後元帳が得られます。締切後の `carryForward` を翌期首へ渡します。締切仕訳と元帳は `checkClosing` で照合できます。当期の3表には、決算整理を反映した締切前の元帳を使います。[JSON入力例](../examples/calculate-closing.json) · [締切の仕様](SPEC.md#10-closing-transfers-and-next-opening)

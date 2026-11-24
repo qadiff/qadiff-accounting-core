@@ -1,5 +1,10 @@
 # Scope and decisions
 
+## 2026-11-25 Exact expressions
+
+- Evaluate caller-written formulas in Lean with exact rationals instead of in each application. Let formulas name the ledger's own trial balance and statement values, so an answer derived from the books follows the books when they change.
+- Keep the formula language minimal: integer literals, the four operations and named values. The formula's accounting meaning stays with its author.
+
 ## 2026-11-25 Subsidiary registers in Core
 
 - Revise the 2026-11-23 decision that kept stock and depreciation calculations in callers. The register amounts are jurisdiction-neutral arithmetic once the caller has chosen the method, life, residual, rounding and accounts, so Core now computes them. The application still chooses those inputs, orders and dates the events, and checks its user interface's request shape.

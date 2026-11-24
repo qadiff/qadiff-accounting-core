@@ -2,7 +2,7 @@
 
 Status labels are deliberately separate: **proved** means a named Lean theorem was checked; **tested** means executable cases passed; **proposed** means not implemented. No item certifies an entire accounting application.
 
-**By definition** marks a theorem whose proof only unfolds definitions (`rfl`, `decide` or the defining cases). Such a theorem shows that the code states the specification directly; it derives no further property. Of the 68 audited theorems, 12 hold by definition and 56 are derived by induction or arithmetic.
+**By definition** marks a theorem whose proof only unfolds definitions (`rfl`, `decide` or the defining cases). Such a theorem shows that the code states the specification directly; it derives no further property. Of the 69 audited theorems, 12 hold by definition and 57 are derived by induction or arithmetic.
 
 | ID | Exact scope | Evidence in 0.1.0 | Boundary |
 |---|---|---|---|
@@ -33,6 +33,7 @@ Status labels are deliberately separate: **proved** means a named Lean theorem w
 | G25 | A stock receipt adds exactly its amount, and an issue's cost plus the remaining stock value equals the value before. An exhausted lot is fully released | **Proved** `receiveStock_amount`, `issueStock_conserves` and `Pool.consume_exhausts`. The issue theorem assumes lots whose release tracks their consumption, which receipts create. **Tested**: whole registers against an independent Python oracle | The caller chooses the cost method and orders the events |
 | G26 | Depreciation never releases more than the depreciable basis. A disposal leaves both parts with book value of at least their residual | **Proved** `Pool.consume_bounded` and `disposalSplit_bounds` | The caller supplies cost, residual and life |
 | G27 | A register's control totals, proposed ledger and reconciliation agree, and external differences are computed by Core | **Tested** against an independent Python oracle and the browser register tests | External balances are the caller's figures |
+| G28 | An expression's postfix form evaluates to the exact rational value of its tree. Named values are the validated ledger's trial-balance fields and statement totals | **Proved** `evaluate_postfix`. **Tested**: value names, errors and rounding against an independent model | The caller writes the expression. Its accounting meaning is the caller's |
 
 The public theorem assumptions are printed by [Audit.lean](../Audit.lean) and checked by [check_proofs.py](../scripts/check_proofs.py). The allow-list contains only Lean's standard `propext`, `Classical.choice`, and `Quot.sound`. No incomplete-proof axioms or added accounting axioms are allowed.
 

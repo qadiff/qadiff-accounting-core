@@ -122,6 +122,17 @@ def readList (j : Json) (name : String) (limit : Nat) (parse : Json → Except S
 def readAmount (j : Json) (name : String) : Except String Int :=
   readField j name amount
 
+/-- The object's properties are the `required` names plus any of the `optional` ones. -/
+def fieldsAmong (j : Json) (required optional : List String) : Except String Unit := do
+  let keys := (← j.getObj?).toList.map Prod.fst
+  ensure (required.all keys.contains && keys.all fun key => required.contains key || optional.contains key)
+    "FIELDS: missing or unknown object property"
+
+def hasField (j : Json) (name : String) : Bool := (j.getObjVal? name).toOption.isSome
+
+def optionalField (j : Json) (name : String) (parse : Json → Except String α) : Except String (Option α) :=
+  if hasField j name then some <$> readField j name parse else pure none
+
 def parseKey (j : Json) : Except String Key := do
   return ⟨← readField j "account" identifier, ← readField j "unit" identifier⟩
 

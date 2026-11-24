@@ -69,3 +69,4 @@ import AccountingCore.Protocol
 #print axioms AccountingCore.receiveStock_amount
 #print axioms AccountingCore.issueStock_conserves
 #print axioms AccountingCore.disposalSplit_bounds
+#print axioms AccountingCore.evaluate_postfix

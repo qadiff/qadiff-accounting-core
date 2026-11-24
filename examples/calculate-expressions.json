@@ -1,0 +1,359 @@
+{
+  "protocolVersion": 1,
+  "operation": "calculateExpressions",
+  "ledger": {
+    "input": {
+      "units": [
+        {
+          "id": "JPY",
+          "scale": 0
+        },
+        {
+          "id": "USD",
+          "scale": 2
+        },
+        {
+          "id": "EMPTY",
+          "scale": 0
+        }
+      ],
+      "opening": [
+        {
+          "account": "cash",
+          "unit": "JPY",
+          "amount": "1000"
+        },
+        {
+          "account": "bank",
+          "unit": "JPY",
+          "amount": "300"
+        },
+        {
+          "account": "receivables",
+          "unit": "JPY",
+          "amount": "200"
+        },
+        {
+          "account": "capital",
+          "unit": "JPY",
+          "amount": "-1200"
+        },
+        {
+          "account": "sales",
+          "unit": "JPY",
+          "amount": "-400"
+        },
+        {
+          "account": "wages",
+          "unit": "JPY",
+          "amount": "100"
+        }
+      ],
+      "entries": [
+        {
+          "id": "credit-sale",
+          "postings": [
+            {
+              "account": "receivables",
+              "unit": "JPY",
+              "amount": "250"
+            },
+            {
+              "account": "sales",
+              "unit": "JPY",
+              "amount": "-250"
+            }
+          ]
+        },
+        {
+          "id": "payroll-accrual",
+          "postings": [
+            {
+              "account": "wages",
+              "unit": "JPY",
+              "amount": "90"
+            },
+            {
+              "account": "payroll-payable",
+              "unit": "JPY",
+              "amount": "-90"
+            }
+          ]
+        },
+        {
+          "id": "combined-deposit",
+          "postings": [
+            {
+              "account": "receivables",
+              "unit": "JPY",
+              "amount": "-150"
+            },
+            {
+              "account": "cash",
+              "unit": "JPY",
+              "amount": "500"
+            },
+            {
+              "account": "loan",
+              "unit": "JPY",
+              "amount": "-350"
+            }
+          ]
+        },
+        {
+          "id": "equipment-purchase",
+          "postings": [
+            {
+              "account": "equipment",
+              "unit": "JPY",
+              "amount": "220"
+            },
+            {
+              "account": "bank",
+              "unit": "JPY",
+              "amount": "-220"
+            }
+          ]
+        },
+        {
+          "id": "internal-transfer",
+          "postings": [
+            {
+              "account": "cash",
+              "unit": "JPY",
+              "amount": "-120"
+            },
+            {
+              "account": "bank",
+              "unit": "JPY",
+              "amount": "120"
+            }
+          ]
+        },
+        {
+          "id": "zero-postings",
+          "postings": [
+            {
+              "account": "retired-equipment",
+              "unit": "JPY",
+              "amount": "0"
+            },
+            {
+              "account": "bank",
+              "unit": "JPY",
+              "amount": "0"
+            }
+          ]
+        },
+        {
+          "id": "second-unit-capital",
+          "postings": [
+            {
+              "account": "cash",
+              "unit": "USD",
+              "amount": "80"
+            },
+            {
+              "account": "capital",
+              "unit": "USD",
+              "amount": "-80"
+            }
+          ]
+        },
+        {
+          "id": "second-unit-expense",
+          "postings": [
+            {
+              "account": "wages",
+              "unit": "USD",
+              "amount": "20"
+            },
+            {
+              "account": "cash",
+              "unit": "USD",
+              "amount": "-20"
+            }
+          ]
+        },
+        {
+          "id": "second-unit-refund",
+          "postings": [
+            {
+              "account": "sales",
+              "unit": "USD",
+              "amount": "9"
+            },
+            {
+              "account": "cash",
+              "unit": "USD",
+              "amount": "-9"
+            }
+          ]
+        }
+      ]
+    },
+    "reporting": {
+      "accounts": [
+        {
+          "account": "cash",
+          "kind": "cash"
+        },
+        {
+          "account": "bank",
+          "kind": "cash"
+        },
+        {
+          "account": "receivables",
+          "kind": "asset"
+        },
+        {
+          "account": "equipment",
+          "kind": "asset"
+        },
+        {
+          "account": "retired-equipment",
+          "kind": "asset"
+        },
+        {
+          "account": "capital",
+          "kind": "equity"
+        },
+        {
+          "account": "sales",
+          "kind": "revenue"
+        },
+        {
+          "account": "wages",
+          "kind": "expense"
+        },
+        {
+          "account": "payroll-payable",
+          "kind": "liability"
+        },
+        {
+          "account": "loan",
+          "kind": "liability"
+        },
+        {
+          "account": "unused",
+          "kind": "asset"
+        }
+      ],
+      "cashAllocations": [
+        {
+          "entryId": "combined-deposit",
+          "postingIndex": 1,
+          "parts": [
+            {
+              "activity": "operating",
+              "amount": "150"
+            },
+            {
+              "activity": "financing",
+              "amount": "350"
+            }
+          ]
+        },
+        {
+          "entryId": "equipment-purchase",
+          "postingIndex": 1,
+          "parts": [
+            {
+              "activity": "investing",
+              "amount": "-220"
+            }
+          ]
+        },
+        {
+          "entryId": "internal-transfer",
+          "postingIndex": 0,
+          "parts": [
+            {
+              "activity": "transfer",
+              "amount": "-120"
+            }
+          ]
+        },
+        {
+          "entryId": "internal-transfer",
+          "postingIndex": 1,
+          "parts": [
+            {
+              "activity": "transfer",
+              "amount": "120"
+            }
+          ]
+        },
+        {
+          "entryId": "second-unit-capital",
+          "postingIndex": 0,
+          "parts": [
+            {
+              "activity": "financing",
+              "amount": "80"
+            }
+          ]
+        },
+        {
+          "entryId": "second-unit-expense",
+          "postingIndex": 1,
+          "parts": [
+            {
+              "activity": "operating",
+              "amount": "-20"
+            }
+          ]
+        },
+        {
+          "entryId": "second-unit-refund",
+          "postingIndex": 1,
+          "parts": [
+            {
+              "activity": "operating",
+              "amount": "-9"
+            }
+          ]
+        }
+      ]
+    },
+    "unit": "JPY"
+  },
+  "expressions": [
+    {
+      "id": "net-income",
+      "tokens": [
+        "netIncome"
+      ]
+    },
+    {
+      "id": "equity-check",
+      "tokens": [
+        "assets",
+        "liabilities",
+        "-"
+      ]
+    },
+    {
+      "id": "margin",
+      "tokens": [
+        "netIncome",
+        "revenue",
+        "/"
+      ],
+      "rounding": {
+        "mode": "halfAwayFromZero",
+        "scale": 4
+      }
+    },
+    {
+      "id": "formula",
+      "tokens": [
+        "6000",
+        "6",
+        "/",
+        "3",
+        "*"
+      ]
+    }
+  ]
+}

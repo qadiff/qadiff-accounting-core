@@ -1,4 +1,5 @@
 import AccountingCore.LedgerProtocol
+import AccountingCore.RateProtocol
 import AccountingCore.Registers
 
 namespace AccountingCore.Protocol
@@ -11,21 +12,10 @@ def maxRegisterEvents : Nat := 1000
 def maxRegisterAmountLength : Nat := 64
 def maxDayNumber : Nat := 3652058
 
-/-- The object's properties are the `required` names plus any of the `optional` ones. -/
-def fieldsAmong (j : Json) (required optional : List String) : Except String Unit := do
-  let keys := (← j.getObj?).toList.map Prod.fst
-  ensure (required.all keys.contains && keys.all fun key => required.contains key || optional.contains key)
-    "FIELDS: missing or unknown object property"
-
-private def has (j : Json) (name : String) : Bool := (j.getObjVal? name).toOption.isSome
-
 private def registerAmount (j : Json) : Except String Int := do
   let s ← j.getStr?
   ensure (s.length ≤ maxRegisterAmountLength) "REGISTER_AMOUNT: exceeds 64 characters"
   amount j
-
-private def optionalField (j : Json) (name : String) (parse : Json → Except String α) : Except String (Option α) :=
-  if has j name then some <$> readField j name parse else pure none
 
 private def dayNumber (j : Json) : Except String Int :=
   return (← naturalUpTo j maxDayNumber "DAY: expected a whole JSON number from 0 to 3652058")
@@ -38,19 +28,10 @@ private def count (j : Json) : Except String Int := do
     return -((← naturalUpTo (Json.num ⟨-number.mantissa, number.exponent⟩) 1000000 message) : Int)
   return (← naturalUpTo j 1000000 message)
 
-private def roundingMode (j : Json) : Except String RoundingMode := do
-  match ← j.getStr? with
-  | "floor" => pure .floor
-  | "ceiling" => pure .ceiling
-  | "towardZero" => pure .towardZero
-  | "awayFromZero" => pure .awayFromZero
-  | "halfAwayFromZero" => pure .halfAwayFromZero
-  | _ => throw "ROUNDING_MODE: expected floor, ceiling, towardZero, awayFromZero, or halfAwayFromZero"
-
 /-- An event's kind-specific fields: those it must have and those it may have. -/
 private def eventFields (j : Json) (id : String) (required optional : List String) : Except String Unit := do
   let allowed := ["id", "kind"] ++ required ++ optional
-  ensure (required.all (has j ·) && ((← j.getObj?).toList.all fun (key, _) => allowed.contains key))
+  ensure (required.all (hasField j ·) && ((← j.getObj?).toList.all fun (key, _) => allowed.contains key))
     s!"EVENT_FIELDS:{id}"
 
 /-- The event id and its kind, chosen by name. -/
@@ -141,7 +122,7 @@ private def parseRegister (j : Json) : Except String RegisterRequest := do
         ⟨← account "cost", ← account "accumulated", ← account "gain", ← account "loss", ← account "openingOffset"⟩
         (← readList j "events" maxRegisterEvents assetEvent))
     | _ => throw "REGISTER_TYPE: expected receivables, payables, inventory, or assets"
-  let external ← if has j "external" then readList j "external" 10 fun item => do
+  let external ← if hasField j "external" then readList j "external" 10 fun item => do
       fields item ["account", "amount"]
       return (← readField item "account" identifier, ← readField item "amount" registerAmount)
     else pure []

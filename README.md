@@ -15,6 +15,8 @@ Use `calculateRate` and `checkRate` for exact rate application with an explicit 
 
 Use `calculateRegister` to value receivables, payables, FIFO or moving-average inventory, or fixed assets from ordered events. Core proposes their ledger in your accounts and reconciles each control account. [Register specification](docs/SPEC.md#11-subsidiary-registers)
 
+Use `calculateExpressions` to evaluate exact formulas, optionally over a ledger's trial balance and statement values. [Expression specification](docs/SPEC.md#12-exact-expressions-over-ledger-values)
+
 Use `calculateClosing` and `checkClosing` to transfer selected balances to a caller-supplied clearing account by unit, then open the next period from the nonzero post-closing balances. [Closing specification](docs/SPEC.md#10-closing-transfers-and-next-opening)
 
 ```mermaid

@@ -2,6 +2,11 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-25 · Exact expressions
+
+- The standard-axiom audit passed for 69 public theorems, including `evaluate_postfix`. `lake env leanchecker --fresh` passed for both roots.
+- `python3 tests/test_expressions.py` passed 22 Core calls. They covered every trial-balance and statement name of the published JPY example, 300 random postfix expressions against an independent Fraction evaluator, rounding in five modes against the rate model, and each rejection code. The schema agreed with the executable on 11 examples and 94 boundary cases. The other suites passed unchanged.
+
 ## 2026-11-25 · Subsidiary registers
 
 - The standard-axiom audit passed for 68 public theorems, including allocation, pool, stock-value and disposal theorems. `lake env leanchecker --fresh` passed for `AccountingCore` and `AccountingCore.Protocol`.

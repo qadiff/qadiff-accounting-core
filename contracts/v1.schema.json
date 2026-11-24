@@ -4,166 +4,527 @@
   "title": "Accounting Core protocol v1 request",
   "oneOf": [
     {
-      "type": "object", "additionalProperties": false,
-      "required": ["protocolVersion", "operation", "input"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "operation",
+        "input"
+      ],
       "properties": {
-        "protocolVersion": { "const": 1 }, "operation": { "const": "calculate" },
-        "input": { "$ref": "#/$defs/input" }
+        "protocolVersion": {
+          "const": 1
+        },
+        "operation": {
+          "const": "calculate"
+        },
+        "input": {
+          "$ref": "#/$defs/input"
+        }
       }
     },
     {
-      "type": "object", "additionalProperties": false,
-      "required": ["protocolVersion", "operation", "input", "result"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "operation",
+        "input",
+        "result"
+      ],
       "properties": {
-        "protocolVersion": { "const": 1 }, "operation": { "const": "check" },
-        "input": { "$ref": "#/$defs/input" }, "result": { "$ref": "#/$defs/result" }
+        "protocolVersion": {
+          "const": 1
+        },
+        "operation": {
+          "const": "check"
+        },
+        "input": {
+          "$ref": "#/$defs/input"
+        },
+        "result": {
+          "$ref": "#/$defs/result"
+        }
       }
     },
     {
-      "type": "object", "additionalProperties": false,
-      "required": ["protocolVersion", "operation", "input", "reporting"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "operation",
+        "input",
+        "reporting"
+      ],
       "properties": {
-        "protocolVersion": { "const": 1 }, "operation": { "const": "calculateStatements" },
-        "input": { "$ref": "#/$defs/input" }, "reporting": { "$ref": "#/$defs/reporting" }
+        "protocolVersion": {
+          "const": 1
+        },
+        "operation": {
+          "const": "calculateStatements"
+        },
+        "input": {
+          "$ref": "#/$defs/input"
+        },
+        "reporting": {
+          "$ref": "#/$defs/reporting"
+        }
       }
     },
     {
-      "type": "object", "additionalProperties": false,
-      "required": ["protocolVersion", "operation", "input", "reporting", "result"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "operation",
+        "input",
+        "reporting",
+        "result"
+      ],
       "properties": {
-        "protocolVersion": { "const": 1 }, "operation": { "const": "checkStatements" },
-        "input": { "$ref": "#/$defs/input" }, "reporting": { "$ref": "#/$defs/reporting" },
-        "result": { "$ref": "#/$defs/statementResult" }
+        "protocolVersion": {
+          "const": 1
+        },
+        "operation": {
+          "const": "checkStatements"
+        },
+        "input": {
+          "$ref": "#/$defs/input"
+        },
+        "reporting": {
+          "$ref": "#/$defs/reporting"
+        },
+        "result": {
+          "$ref": "#/$defs/statementResult"
+        }
       }
     },
     {
-      "type": "object", "additionalProperties": false,
-      "required": ["protocolVersion", "operation", "input"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "operation",
+        "input"
+      ],
       "properties": {
-        "protocolVersion": { "const": 1 }, "operation": { "const": "calculateRate" },
-        "input": { "$ref": "#/$defs/rateInput" }
+        "protocolVersion": {
+          "const": 1
+        },
+        "operation": {
+          "const": "calculateRate"
+        },
+        "input": {
+          "$ref": "#/$defs/rateInput"
+        }
       }
     },
     {
-      "type": "object", "additionalProperties": false,
-      "required": ["protocolVersion", "operation", "input", "result"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "operation",
+        "input",
+        "result"
+      ],
       "properties": {
-        "protocolVersion": { "const": 1 }, "operation": { "const": "checkRate" },
-        "input": { "$ref": "#/$defs/rateInput" }, "result": { "$ref": "#/$defs/rateResult" }
+        "protocolVersion": {
+          "const": 1
+        },
+        "operation": {
+          "const": "checkRate"
+        },
+        "input": {
+          "$ref": "#/$defs/rateInput"
+        },
+        "result": {
+          "$ref": "#/$defs/rateResult"
+        }
       }
     },
     {
-      "type": "object", "additionalProperties": false,
-      "required": ["protocolVersion", "operation", "input", "closing"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "operation",
+        "input",
+        "closing"
+      ],
       "properties": {
-        "protocolVersion": { "const": 1 }, "operation": { "const": "calculateClosing" },
-        "input": { "$ref": "#/$defs/input" }, "closing": { "$ref": "#/$defs/closingRule" }
+        "protocolVersion": {
+          "const": 1
+        },
+        "operation": {
+          "const": "calculateClosing"
+        },
+        "input": {
+          "$ref": "#/$defs/input"
+        },
+        "closing": {
+          "$ref": "#/$defs/closingRule"
+        }
       }
     },
     {
-      "type": "object", "additionalProperties": false,
-      "required": ["protocolVersion", "operation", "input", "closing", "result"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "operation",
+        "input",
+        "closing",
+        "result"
+      ],
       "properties": {
-        "protocolVersion": { "const": 1 }, "operation": { "const": "checkClosing" },
-        "input": { "$ref": "#/$defs/input" }, "closing": { "$ref": "#/$defs/closingRule" },
-        "result": { "$ref": "#/$defs/closingResult" }
+        "protocolVersion": {
+          "const": 1
+        },
+        "operation": {
+          "const": "checkClosing"
+        },
+        "input": {
+          "$ref": "#/$defs/input"
+        },
+        "closing": {
+          "$ref": "#/$defs/closingRule"
+        },
+        "result": {
+          "$ref": "#/$defs/closingResult"
+        }
       }
     },
     {
-      "type": "object", "additionalProperties": false,
-      "required": ["protocolVersion", "operation", "register"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "operation",
+        "register"
+      ],
       "properties": {
-        "protocolVersion": { "const": 1 }, "operation": { "const": "calculateRegister" },
-        "register": { "$ref": "#/$defs/register" }
+        "protocolVersion": {
+          "const": 1
+        },
+        "operation": {
+          "const": "calculateRegister"
+        },
+        "register": {
+          "$ref": "#/$defs/register"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "operation",
+        "expressions"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": 1
+        },
+        "operation": {
+          "const": "calculateExpressions"
+        },
+        "ledger": {
+          "$ref": "#/$defs/expressionLedger"
+        },
+        "expressions": {
+          "type": "array",
+          "maxItems": 2000,
+          "items": {
+            "$ref": "#/$defs/expression"
+          }
+        }
       }
     }
   ],
   "$defs": {
     "identifier": {
-      "type": "string", "minLength": 1, "maxLength": 128,
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
       "pattern": "^[^\\u0009-\\u000d ](?:[\\s\\S]*[^\\u0009-\\u000d ])?(?![\\s\\S])"
     },
-    "amount": { "type": "string", "maxLength": 1024, "pattern": "^(0|-?[1-9][0-9]*)(?![\\s\\S])" },
-    "positiveAmount": { "type": "string", "maxLength": 1024, "pattern": "^[1-9][0-9]*(?![\\s\\S])" },
-    "scale": { "type": "integer", "minimum": 0, "maximum": 18 },
+    "amount": {
+      "type": "string",
+      "maxLength": 1024,
+      "pattern": "^(0|-?[1-9][0-9]*)(?![\\s\\S])"
+    },
+    "positiveAmount": {
+      "type": "string",
+      "maxLength": 1024,
+      "pattern": "^[1-9][0-9]*(?![\\s\\S])"
+    },
+    "scale": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18
+    },
     "rounding": {
-      "type": "object", "additionalProperties": false, "required": ["mode", "scale"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "scale"
+      ],
       "properties": {
-        "mode": { "enum": ["floor", "ceiling", "towardZero", "awayFromZero", "halfAwayFromZero"] },
-        "scale": { "$ref": "#/$defs/scale" }
+        "mode": {
+          "enum": [
+            "floor",
+            "ceiling",
+            "towardZero",
+            "awayFromZero",
+            "halfAwayFromZero"
+          ]
+        },
+        "scale": {
+          "$ref": "#/$defs/scale"
+        }
       }
     },
     "rateInput": {
-      "type": "object", "additionalProperties": false,
-      "required": ["amount", "sourceScale", "numerator", "denominator", "rounding"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "amount",
+        "sourceScale",
+        "numerator",
+        "denominator",
+        "rounding"
+      ],
       "properties": {
-        "amount": { "$ref": "#/$defs/amount" }, "sourceScale": { "$ref": "#/$defs/scale" },
-        "numerator": { "$ref": "#/$defs/amount" }, "denominator": { "$ref": "#/$defs/positiveAmount" },
-        "rounding": { "$ref": "#/$defs/rounding" }
+        "amount": {
+          "$ref": "#/$defs/amount"
+        },
+        "sourceScale": {
+          "$ref": "#/$defs/scale"
+        },
+        "numerator": {
+          "$ref": "#/$defs/amount"
+        },
+        "denominator": {
+          "$ref": "#/$defs/positiveAmount"
+        },
+        "rounding": {
+          "$ref": "#/$defs/rounding"
+        }
       }
     },
     "rateResult": {
-      "type": "object", "additionalProperties": false,
-      "required": ["amount", "scale", "exactNumerator", "exactDenominator"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "amount",
+        "scale",
+        "exactNumerator",
+        "exactDenominator"
+      ],
       "properties": {
-        "amount": { "$ref": "#/$defs/amount" }, "scale": { "$ref": "#/$defs/scale" },
-        "exactNumerator": { "$ref": "#/$defs/amount" }, "exactDenominator": { "$ref": "#/$defs/positiveAmount" }
+        "amount": {
+          "$ref": "#/$defs/amount"
+        },
+        "scale": {
+          "$ref": "#/$defs/scale"
+        },
+        "exactNumerator": {
+          "$ref": "#/$defs/amount"
+        },
+        "exactDenominator": {
+          "$ref": "#/$defs/positiveAmount"
+        }
       }
     },
     "closingRule": {
-      "type": "object", "additionalProperties": false,
-      "required": ["temporaryAccounts", "clearingAccount", "entryId"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "temporaryAccounts",
+        "clearingAccount",
+        "entryId"
+      ],
       "properties": {
-        "temporaryAccounts": { "type": "array", "maxItems": 20000, "uniqueItems": true, "items": { "$ref": "#/$defs/identifier" } },
-        "clearingAccount": { "$ref": "#/$defs/identifier" }, "entryId": { "$ref": "#/$defs/identifier" }
+        "temporaryAccounts": {
+          "type": "array",
+          "maxItems": 20000,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "clearingAccount": {
+          "$ref": "#/$defs/identifier"
+        },
+        "entryId": {
+          "$ref": "#/$defs/identifier"
+        }
       },
       "$comment": "The executable rejects a clearing account in temporaryAccounts and an entryId already used in input."
     },
     "closingResult": {
-      "type": "object", "additionalProperties": false, "required": ["closingEntries", "ledger"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "closingEntries",
+        "ledger"
+      ],
       "properties": {
-        "closingEntries": { "type": "array", "maxItems": 1, "items": { "$ref": "#/$defs/entry" } },
-        "ledger": { "$ref": "#/$defs/result" }
+        "closingEntries": {
+          "type": "array",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/entry"
+          }
+        },
+        "ledger": {
+          "$ref": "#/$defs/result"
+        }
       }
     },
-    "registerAmount": { "type": "string", "maxLength": 64, "pattern": "^(0|-?[1-9][0-9]*)(?![\\s\\S])" },
-    "dayNumber": { "type": "integer", "minimum": 0, "maximum": 3652058 },
-    "registerRounding": { "enum": ["floor", "ceiling", "towardZero", "awayFromZero", "halfAwayFromZero"] },
+    "registerAmount": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^(0|-?[1-9][0-9]*)(?![\\s\\S])"
+    },
+    "dayNumber": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3652058
+    },
+    "registerRounding": {
+      "enum": [
+        "floor",
+        "ceiling",
+        "towardZero",
+        "awayFromZero",
+        "halfAwayFromZero"
+      ]
+    },
     "registerExternal": {
-      "type": "array", "maxItems": 10,
+      "type": "array",
+      "maxItems": 10,
       "items": {
-        "type": "object", "additionalProperties": false, "required": ["account", "amount"],
-        "properties": { "account": { "$ref": "#/$defs/identifier" }, "amount": { "$ref": "#/$defs/registerAmount" } }
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "account",
+          "amount"
+        ],
+        "properties": {
+          "account": {
+            "$ref": "#/$defs/identifier"
+          },
+          "amount": {
+            "$ref": "#/$defs/registerAmount"
+          }
+        }
       }
     },
     "documentEvent": {
       "oneOf": [
         {
-          "type": "object", "additionalProperties": false,
-          "required": ["id", "kind", "party", "document", "amount"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "kind",
+            "party",
+            "document",
+            "amount"
+          ],
           "properties": {
-            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "opening" },
-            "party": { "$ref": "#/$defs/identifier" }, "document": { "$ref": "#/$defs/identifier" },
-            "amount": { "$ref": "#/$defs/registerAmount" }, "dueDay": { "$ref": "#/$defs/dayNumber" }
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "kind": {
+              "const": "opening"
+            },
+            "party": {
+              "$ref": "#/$defs/identifier"
+            },
+            "document": {
+              "$ref": "#/$defs/identifier"
+            },
+            "amount": {
+              "$ref": "#/$defs/registerAmount"
+            },
+            "dueDay": {
+              "$ref": "#/$defs/dayNumber"
+            }
           }
         },
         {
-          "type": "object", "additionalProperties": false,
-          "required": ["id", "kind", "party", "document", "amount", "offset"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "kind",
+            "party",
+            "document",
+            "amount",
+            "offset"
+          ],
           "properties": {
-            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "invoice" },
-            "party": { "$ref": "#/$defs/identifier" }, "document": { "$ref": "#/$defs/identifier" },
-            "amount": { "$ref": "#/$defs/registerAmount" }, "offset": { "$ref": "#/$defs/identifier" },
-            "dueDay": { "$ref": "#/$defs/dayNumber" }
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "kind": {
+              "const": "invoice"
+            },
+            "party": {
+              "$ref": "#/$defs/identifier"
+            },
+            "document": {
+              "$ref": "#/$defs/identifier"
+            },
+            "amount": {
+              "$ref": "#/$defs/registerAmount"
+            },
+            "offset": {
+              "$ref": "#/$defs/identifier"
+            },
+            "dueDay": {
+              "$ref": "#/$defs/dayNumber"
+            }
           }
         },
         {
-          "type": "object", "additionalProperties": false,
-          "required": ["id", "kind", "party", "document", "amount", "offset"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "kind",
+            "party",
+            "document",
+            "amount",
+            "offset"
+          ],
           "properties": {
-            "id": { "$ref": "#/$defs/identifier" }, "kind": { "enum": ["payment", "credit"] },
-            "party": { "$ref": "#/$defs/identifier" }, "document": { "$ref": "#/$defs/identifier" },
-            "amount": { "$ref": "#/$defs/registerAmount" }, "offset": { "$ref": "#/$defs/identifier" }
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "kind": {
+              "enum": [
+                "payment",
+                "credit"
+              ]
+            },
+            "party": {
+              "$ref": "#/$defs/identifier"
+            },
+            "document": {
+              "$ref": "#/$defs/identifier"
+            },
+            "amount": {
+              "$ref": "#/$defs/registerAmount"
+            },
+            "offset": {
+              "$ref": "#/$defs/identifier"
+            }
           }
         }
       ]
@@ -171,30 +532,91 @@
     "inventoryEvent": {
       "oneOf": [
         {
-          "type": "object", "additionalProperties": false,
-          "required": ["id", "kind", "item", "quantity", "amount"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "kind",
+            "item",
+            "quantity",
+            "amount"
+          ],
           "properties": {
-            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "opening" },
-            "item": { "$ref": "#/$defs/identifier" }, "quantity": { "$ref": "#/$defs/registerAmount" },
-            "amount": { "$ref": "#/$defs/registerAmount" }
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "kind": {
+              "const": "opening"
+            },
+            "item": {
+              "$ref": "#/$defs/identifier"
+            },
+            "quantity": {
+              "$ref": "#/$defs/registerAmount"
+            },
+            "amount": {
+              "$ref": "#/$defs/registerAmount"
+            }
           }
         },
         {
-          "type": "object", "additionalProperties": false,
-          "required": ["id", "kind", "item", "quantity", "amount", "offset"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "kind",
+            "item",
+            "quantity",
+            "amount",
+            "offset"
+          ],
           "properties": {
-            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "receipt" },
-            "item": { "$ref": "#/$defs/identifier" }, "quantity": { "$ref": "#/$defs/registerAmount" },
-            "amount": { "$ref": "#/$defs/registerAmount" }, "offset": { "$ref": "#/$defs/identifier" }
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "kind": {
+              "const": "receipt"
+            },
+            "item": {
+              "$ref": "#/$defs/identifier"
+            },
+            "quantity": {
+              "$ref": "#/$defs/registerAmount"
+            },
+            "amount": {
+              "$ref": "#/$defs/registerAmount"
+            },
+            "offset": {
+              "$ref": "#/$defs/identifier"
+            }
           }
         },
         {
-          "type": "object", "additionalProperties": false,
-          "required": ["id", "kind", "item", "quantity", "offset"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "kind",
+            "item",
+            "quantity",
+            "offset"
+          ],
           "properties": {
-            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "issue" },
-            "item": { "$ref": "#/$defs/identifier" }, "quantity": { "$ref": "#/$defs/registerAmount" },
-            "offset": { "$ref": "#/$defs/identifier" }
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "kind": {
+              "const": "issue"
+            },
+            "item": {
+              "$ref": "#/$defs/identifier"
+            },
+            "quantity": {
+              "$ref": "#/$defs/registerAmount"
+            },
+            "offset": {
+              "$ref": "#/$defs/identifier"
+            }
           }
         }
       ]
@@ -202,41 +624,146 @@
     "assetEvent": {
       "oneOf": [
         {
-          "type": "object", "additionalProperties": false,
-          "required": ["id", "kind", "item", "amount", "residual", "life", "accumulated", "periods"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "kind",
+            "item",
+            "amount",
+            "residual",
+            "life",
+            "accumulated",
+            "periods"
+          ],
           "properties": {
-            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "opening" },
-            "item": { "$ref": "#/$defs/identifier" }, "amount": { "$ref": "#/$defs/registerAmount" },
-            "residual": { "$ref": "#/$defs/registerAmount" }, "life": { "type": "integer", "minimum": 1, "maximum": 1200 },
-            "accumulated": { "$ref": "#/$defs/registerAmount" }, "periods": { "type": "integer", "minimum": 0, "maximum": 1200 }
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "kind": {
+              "const": "opening"
+            },
+            "item": {
+              "$ref": "#/$defs/identifier"
+            },
+            "amount": {
+              "$ref": "#/$defs/registerAmount"
+            },
+            "residual": {
+              "$ref": "#/$defs/registerAmount"
+            },
+            "life": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1200
+            },
+            "accumulated": {
+              "$ref": "#/$defs/registerAmount"
+            },
+            "periods": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1200
+            }
           }
         },
         {
-          "type": "object", "additionalProperties": false,
-          "required": ["id", "kind", "item", "amount", "residual", "life", "offset"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "kind",
+            "item",
+            "amount",
+            "residual",
+            "life",
+            "offset"
+          ],
           "properties": {
-            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "acquire" },
-            "item": { "$ref": "#/$defs/identifier" }, "amount": { "$ref": "#/$defs/registerAmount" },
-            "residual": { "$ref": "#/$defs/registerAmount" }, "life": { "type": "integer", "minimum": 1, "maximum": 1200 },
-            "offset": { "$ref": "#/$defs/identifier" }
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "kind": {
+              "const": "acquire"
+            },
+            "item": {
+              "$ref": "#/$defs/identifier"
+            },
+            "amount": {
+              "$ref": "#/$defs/registerAmount"
+            },
+            "residual": {
+              "$ref": "#/$defs/registerAmount"
+            },
+            "life": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1200
+            },
+            "offset": {
+              "$ref": "#/$defs/identifier"
+            }
           }
         },
         {
-          "type": "object", "additionalProperties": false,
-          "required": ["id", "kind", "item", "periods", "offset"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "kind",
+            "item",
+            "periods",
+            "offset"
+          ],
           "properties": {
-            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "depreciate" },
-            "item": { "$ref": "#/$defs/identifier" }, "periods": { "type": "integer", "minimum": 1, "maximum": 1200 },
-            "offset": { "$ref": "#/$defs/identifier" }
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "kind": {
+              "const": "depreciate"
+            },
+            "item": {
+              "$ref": "#/$defs/identifier"
+            },
+            "periods": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1200
+            },
+            "offset": {
+              "$ref": "#/$defs/identifier"
+            }
           }
         },
         {
-          "type": "object", "additionalProperties": false,
-          "required": ["id", "kind", "item", "proceeds", "offset"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "kind",
+            "item",
+            "proceeds",
+            "offset"
+          ],
           "properties": {
-            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "dispose" },
-            "item": { "$ref": "#/$defs/identifier" }, "proceeds": { "$ref": "#/$defs/registerAmount" },
-            "offset": { "$ref": "#/$defs/identifier" }, "amount": { "$ref": "#/$defs/registerAmount" }
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "kind": {
+              "const": "dispose"
+            },
+            "item": {
+              "$ref": "#/$defs/identifier"
+            },
+            "proceeds": {
+              "$ref": "#/$defs/registerAmount"
+            },
+            "offset": {
+              "$ref": "#/$defs/identifier"
+            },
+            "amount": {
+              "$ref": "#/$defs/registerAmount"
+            }
           }
         }
       ]
@@ -244,183 +771,629 @@
     "register": {
       "oneOf": [
         {
-          "type": "object", "additionalProperties": false,
-          "required": ["type", "unit", "accounts", "events"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "unit",
+            "accounts",
+            "events"
+          ],
           "properties": {
-            "type": { "enum": ["receivables", "payables"] }, "unit": { "$ref": "#/$defs/unit" },
-            "accounts": {
-              "type": "object", "additionalProperties": false, "required": ["control", "openingOffset"],
-              "properties": { "control": { "$ref": "#/$defs/identifier" }, "openingOffset": { "$ref": "#/$defs/identifier" } }
+            "type": {
+              "enum": [
+                "receivables",
+                "payables"
+              ]
             },
-            "events": { "type": "array", "maxItems": 1000, "items": { "$ref": "#/$defs/documentEvent" } },
-            "asOfDay": { "$ref": "#/$defs/dayNumber" }, "external": { "$ref": "#/$defs/registerExternal" }
-          }
-        },
-        {
-          "type": "object", "additionalProperties": false,
-          "required": ["type", "unit", "accounts", "events", "method", "rounding"],
-          "properties": {
-            "type": { "const": "inventory" }, "unit": { "$ref": "#/$defs/unit" },
-            "accounts": {
-              "type": "object", "additionalProperties": false, "required": ["control", "openingOffset"],
-              "properties": { "control": { "$ref": "#/$defs/identifier" }, "openingOffset": { "$ref": "#/$defs/identifier" } }
+            "unit": {
+              "$ref": "#/$defs/unit"
             },
-            "events": { "type": "array", "maxItems": 1000, "items": { "$ref": "#/$defs/inventoryEvent" } },
-            "method": { "enum": ["fifo", "movingAverage"] }, "rounding": { "$ref": "#/$defs/registerRounding" },
-            "external": { "$ref": "#/$defs/registerExternal" }
-          }
-        },
-        {
-          "type": "object", "additionalProperties": false,
-          "required": ["type", "unit", "accounts", "events", "rounding"],
-          "properties": {
-            "type": { "const": "assets" }, "unit": { "$ref": "#/$defs/unit" },
             "accounts": {
-              "type": "object", "additionalProperties": false,
-              "required": ["cost", "accumulated", "gain", "loss", "openingOffset"],
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "control",
+                "openingOffset"
+              ],
               "properties": {
-                "cost": { "$ref": "#/$defs/identifier" }, "accumulated": { "$ref": "#/$defs/identifier" },
-                "gain": { "$ref": "#/$defs/identifier" }, "loss": { "$ref": "#/$defs/identifier" },
-                "openingOffset": { "$ref": "#/$defs/identifier" }
+                "control": {
+                  "$ref": "#/$defs/identifier"
+                },
+                "openingOffset": {
+                  "$ref": "#/$defs/identifier"
+                }
               }
             },
-            "events": { "type": "array", "maxItems": 1000, "items": { "$ref": "#/$defs/assetEvent" } },
-            "rounding": { "$ref": "#/$defs/registerRounding" }, "external": { "$ref": "#/$defs/registerExternal" }
+            "events": {
+              "type": "array",
+              "maxItems": 1000,
+              "items": {
+                "$ref": "#/$defs/documentEvent"
+              }
+            },
+            "asOfDay": {
+              "$ref": "#/$defs/dayNumber"
+            },
+            "external": {
+              "$ref": "#/$defs/registerExternal"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "unit",
+            "accounts",
+            "events",
+            "method",
+            "rounding"
+          ],
+          "properties": {
+            "type": {
+              "const": "inventory"
+            },
+            "unit": {
+              "$ref": "#/$defs/unit"
+            },
+            "accounts": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "control",
+                "openingOffset"
+              ],
+              "properties": {
+                "control": {
+                  "$ref": "#/$defs/identifier"
+                },
+                "openingOffset": {
+                  "$ref": "#/$defs/identifier"
+                }
+              }
+            },
+            "events": {
+              "type": "array",
+              "maxItems": 1000,
+              "items": {
+                "$ref": "#/$defs/inventoryEvent"
+              }
+            },
+            "method": {
+              "enum": [
+                "fifo",
+                "movingAverage"
+              ]
+            },
+            "rounding": {
+              "$ref": "#/$defs/registerRounding"
+            },
+            "external": {
+              "$ref": "#/$defs/registerExternal"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "unit",
+            "accounts",
+            "events",
+            "rounding"
+          ],
+          "properties": {
+            "type": {
+              "const": "assets"
+            },
+            "unit": {
+              "$ref": "#/$defs/unit"
+            },
+            "accounts": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cost",
+                "accumulated",
+                "gain",
+                "loss",
+                "openingOffset"
+              ],
+              "properties": {
+                "cost": {
+                  "$ref": "#/$defs/identifier"
+                },
+                "accumulated": {
+                  "$ref": "#/$defs/identifier"
+                },
+                "gain": {
+                  "$ref": "#/$defs/identifier"
+                },
+                "loss": {
+                  "$ref": "#/$defs/identifier"
+                },
+                "openingOffset": {
+                  "$ref": "#/$defs/identifier"
+                }
+              }
+            },
+            "events": {
+              "type": "array",
+              "maxItems": 1000,
+              "items": {
+                "$ref": "#/$defs/assetEvent"
+              }
+            },
+            "rounding": {
+              "$ref": "#/$defs/registerRounding"
+            },
+            "external": {
+              "$ref": "#/$defs/registerExternal"
+            }
           }
         }
       ],
       "$comment": "Core additionally checks distinct account ids, offsets outside the register accounts, external balances for distinct control accounts, unique event ids and per-event semantic rules (SPEC section 11)."
     },
     "unit": {
-      "type": "object", "additionalProperties": false, "required": ["id", "scale"],
-      "properties": { "id": { "$ref": "#/$defs/identifier" }, "scale": { "$ref": "#/$defs/scale" } }
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "scale"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "scale": {
+          "$ref": "#/$defs/scale"
+        }
+      }
     },
     "posting": {
-      "type": "object", "additionalProperties": false, "required": ["account", "unit", "amount"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "account",
+        "unit",
+        "amount"
+      ],
       "properties": {
-        "account": { "$ref": "#/$defs/identifier" }, "unit": { "$ref": "#/$defs/identifier" },
-        "amount": { "$ref": "#/$defs/amount" }
+        "account": {
+          "$ref": "#/$defs/identifier"
+        },
+        "unit": {
+          "$ref": "#/$defs/identifier"
+        },
+        "amount": {
+          "$ref": "#/$defs/amount"
+        }
       }
     },
     "entry": {
-      "type": "object", "additionalProperties": false, "required": ["id", "postings"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "postings"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/identifier" },
-        "postings": { "type": "array", "minItems": 1, "maxItems": 20000, "items": { "$ref": "#/$defs/posting" } }
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "postings": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/$defs/posting"
+          }
+        }
       }
     },
     "input": {
-      "type": "object", "additionalProperties": false, "required": ["units", "opening", "entries"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "units",
+        "opening",
+        "entries"
+      ],
       "properties": {
-        "units": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "$ref": "#/$defs/unit" } },
-        "opening": { "type": "array", "maxItems": 20000, "items": { "$ref": "#/$defs/posting" } },
-        "entries": { "type": "array", "maxItems": 1000, "items": { "$ref": "#/$defs/entry" } }
+        "units": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/unit"
+          }
+        },
+        "opening": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/$defs/posting"
+          }
+        },
+        "entries": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/entry"
+          }
+        }
       },
       "$comment": "Core additionally checks unique unit ids, entry ids and opening keys, registered units, total posting limit, per-unit opening/entry balance, and the aggregate result's amount bounds."
     },
     "row": {
-      "type": "object", "additionalProperties": false,
-      "required": ["account", "unit", "opening", "debit", "credit", "closing"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "account",
+        "unit",
+        "opening",
+        "debit",
+        "credit",
+        "closing"
+      ],
       "properties": {
-        "account": { "$ref": "#/$defs/identifier" }, "unit": { "$ref": "#/$defs/identifier" },
-        "opening": { "$ref": "#/$defs/amount" }, "debit": { "$ref": "#/$defs/amount" },
-        "credit": { "$ref": "#/$defs/amount" }, "closing": { "$ref": "#/$defs/amount" }
+        "account": {
+          "$ref": "#/$defs/identifier"
+        },
+        "unit": {
+          "$ref": "#/$defs/identifier"
+        },
+        "opening": {
+          "$ref": "#/$defs/amount"
+        },
+        "debit": {
+          "$ref": "#/$defs/amount"
+        },
+        "credit": {
+          "$ref": "#/$defs/amount"
+        },
+        "closing": {
+          "$ref": "#/$defs/amount"
+        }
       }
     },
     "result": {
-      "type": "object", "additionalProperties": false, "required": ["rows", "carryForward"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rows",
+        "carryForward"
+      ],
       "properties": {
-        "rows": { "type": "array", "maxItems": 20000, "items": { "$ref": "#/$defs/row" } },
-        "carryForward": { "type": "array", "maxItems": 20000, "items": { "$ref": "#/$defs/posting" } }
+        "rows": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/$defs/row"
+          }
+        },
+        "carryForward": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/$defs/posting"
+          }
+        }
       }
     },
     "reportingAccount": {
-      "type": "object", "additionalProperties": false, "required": ["account", "kind"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "account",
+        "kind"
+      ],
       "properties": {
-        "account": { "$ref": "#/$defs/identifier" },
-        "kind": { "enum": ["cash", "asset", "liability", "equity", "revenue", "expense"] }
+        "account": {
+          "$ref": "#/$defs/identifier"
+        },
+        "kind": {
+          "enum": [
+            "cash",
+            "asset",
+            "liability",
+            "equity",
+            "revenue",
+            "expense"
+          ]
+        }
       }
     },
     "cashAllocationPart": {
-      "type": "object", "additionalProperties": false, "required": ["activity", "amount"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "activity",
+        "amount"
+      ],
       "properties": {
-        "activity": { "enum": ["operating", "investing", "financing", "transfer"] },
-        "amount": { "$ref": "#/$defs/amount" }
+        "activity": {
+          "enum": [
+            "operating",
+            "investing",
+            "financing",
+            "transfer"
+          ]
+        },
+        "amount": {
+          "$ref": "#/$defs/amount"
+        }
       }
     },
     "cashAllocation": {
-      "type": "object", "additionalProperties": false, "required": ["entryId", "postingIndex", "parts"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entryId",
+        "postingIndex",
+        "parts"
+      ],
       "properties": {
-        "entryId": { "$ref": "#/$defs/identifier" },
-        "postingIndex": { "type": "integer", "minimum": 0, "maximum": 19999 },
-        "parts": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "$ref": "#/$defs/cashAllocationPart" } }
+        "entryId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "postingIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 19999
+        },
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/cashAllocationPart"
+          }
+        }
       }
     },
     "reporting": {
-      "type": "object", "additionalProperties": false, "required": ["accounts", "cashAllocations"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accounts",
+        "cashAllocations"
+      ],
       "properties": {
-        "accounts": { "type": "array", "maxItems": 20000, "items": { "$ref": "#/$defs/reportingAccount" } },
-        "cashAllocations": { "type": "array", "maxItems": 20000, "items": { "$ref": "#/$defs/cashAllocation" } }
+        "accounts": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/$defs/reportingAccount"
+          }
+        },
+        "cashAllocations": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/$defs/cashAllocation"
+          }
+        }
       },
       "$comment": "Core checks complete and unique account classification, one exact signed allocation per nonzero cash posting, unique activities per allocation, and net-zero transfers within each entry and unit."
     },
     "statementLine": {
-      "type": "object", "additionalProperties": false, "required": ["account", "amount"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "account",
+        "amount"
+      ],
       "properties": {
-        "account": { "$ref": "#/$defs/identifier" }, "amount": { "$ref": "#/$defs/amount" }
+        "account": {
+          "$ref": "#/$defs/identifier"
+        },
+        "amount": {
+          "$ref": "#/$defs/amount"
+        }
       }
     },
     "statementSection": {
-      "type": "object", "additionalProperties": false, "required": ["lines", "total"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lines",
+        "total"
+      ],
       "properties": {
-        "lines": { "type": "array", "maxItems": 20000, "items": { "$ref": "#/$defs/statementLine" } },
-        "total": { "$ref": "#/$defs/amount" }
+        "lines": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/$defs/statementLine"
+          }
+        },
+        "total": {
+          "$ref": "#/$defs/amount"
+        }
       }
     },
     "profitAndLoss": {
-      "type": "object", "additionalProperties": false, "required": ["revenue", "expenses", "netIncome"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revenue",
+        "expenses",
+        "netIncome"
+      ],
       "properties": {
-        "revenue": { "$ref": "#/$defs/statementSection" },
-        "expenses": { "$ref": "#/$defs/statementSection" },
-        "netIncome": { "$ref": "#/$defs/amount" }
+        "revenue": {
+          "$ref": "#/$defs/statementSection"
+        },
+        "expenses": {
+          "$ref": "#/$defs/statementSection"
+        },
+        "netIncome": {
+          "$ref": "#/$defs/amount"
+        }
       }
     },
     "balanceSheet": {
-      "type": "object", "additionalProperties": false,
-      "required": ["assets", "liabilities", "equity", "openingUnclosedIncome", "periodNetIncome", "totalEquity", "cashAndEquivalents"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assets",
+        "liabilities",
+        "equity",
+        "openingUnclosedIncome",
+        "periodNetIncome",
+        "totalEquity",
+        "cashAndEquivalents"
+      ],
       "properties": {
-        "assets": { "$ref": "#/$defs/statementSection" },
-        "liabilities": { "$ref": "#/$defs/statementSection" },
-        "equity": { "$ref": "#/$defs/statementSection" },
-        "openingUnclosedIncome": { "$ref": "#/$defs/amount" }, "periodNetIncome": { "$ref": "#/$defs/amount" },
-        "totalEquity": { "$ref": "#/$defs/amount" }, "cashAndEquivalents": { "$ref": "#/$defs/amount" }
+        "assets": {
+          "$ref": "#/$defs/statementSection"
+        },
+        "liabilities": {
+          "$ref": "#/$defs/statementSection"
+        },
+        "equity": {
+          "$ref": "#/$defs/statementSection"
+        },
+        "openingUnclosedIncome": {
+          "$ref": "#/$defs/amount"
+        },
+        "periodNetIncome": {
+          "$ref": "#/$defs/amount"
+        },
+        "totalEquity": {
+          "$ref": "#/$defs/amount"
+        },
+        "cashAndEquivalents": {
+          "$ref": "#/$defs/amount"
+        }
       }
     },
     "cashFlow": {
-      "type": "object", "additionalProperties": false,
-      "required": ["openingCash", "operating", "investing", "financing", "netChange", "closingCash"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "openingCash",
+        "operating",
+        "investing",
+        "financing",
+        "netChange",
+        "closingCash"
+      ],
       "properties": {
-        "openingCash": { "$ref": "#/$defs/amount" }, "closingCash": { "$ref": "#/$defs/amount" },
-        "operating": { "$ref": "#/$defs/amount" }, "investing": { "$ref": "#/$defs/amount" },
-        "financing": { "$ref": "#/$defs/amount" }, "netChange": { "$ref": "#/$defs/amount" }
+        "openingCash": {
+          "$ref": "#/$defs/amount"
+        },
+        "closingCash": {
+          "$ref": "#/$defs/amount"
+        },
+        "operating": {
+          "$ref": "#/$defs/amount"
+        },
+        "investing": {
+          "$ref": "#/$defs/amount"
+        },
+        "financing": {
+          "$ref": "#/$defs/amount"
+        },
+        "netChange": {
+          "$ref": "#/$defs/amount"
+        }
       }
     },
     "unitStatement": {
-      "type": "object", "additionalProperties": false,
-      "required": ["unit", "profitAndLoss", "balanceSheet", "cashFlow"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit",
+        "profitAndLoss",
+        "balanceSheet",
+        "cashFlow"
+      ],
       "properties": {
-        "unit": { "$ref": "#/$defs/identifier" },
-        "profitAndLoss": { "$ref": "#/$defs/profitAndLoss" },
-        "balanceSheet": { "$ref": "#/$defs/balanceSheet" },
-        "cashFlow": { "$ref": "#/$defs/cashFlow" }
+        "unit": {
+          "$ref": "#/$defs/identifier"
+        },
+        "profitAndLoss": {
+          "$ref": "#/$defs/profitAndLoss"
+        },
+        "balanceSheet": {
+          "$ref": "#/$defs/balanceSheet"
+        },
+        "cashFlow": {
+          "$ref": "#/$defs/cashFlow"
+        }
       }
     },
     "statementResult": {
-      "type": "object", "additionalProperties": false, "required": ["statements"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "statements"
+      ],
       "properties": {
-        "statements": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/unitStatement" } }
+        "statements": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/unitStatement"
+          }
+        }
       },
       "$comment": "Core limits the combined section lines across all units to 20000 and compares the complete reference result including multiplicity."
+    },
+    "expressionToken": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expression": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "tokens"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "tokens": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/expressionToken"
+          }
+        },
+        "rounding": {
+          "$ref": "#/$defs/rounding"
+        }
+      }
+    },
+    "expressionLedger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "input",
+        "reporting",
+        "unit"
+      ],
+      "properties": {
+        "input": {
+          "$ref": "#/$defs/input"
+        },
+        "reporting": {
+          "$ref": "#/$defs/reporting"
+        },
+        "unit": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
     }
   }
 }

@@ -5,3 +5,4 @@ import AccountingCore.Rate
 import AccountingCore.Closing
 import AccountingCore.Allocation
 import AccountingCore.Registers
+import AccountingCore.Expressions

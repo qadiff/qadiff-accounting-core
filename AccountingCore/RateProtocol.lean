@@ -4,7 +4,7 @@ import AccountingCore.Wire
 namespace AccountingCore.Protocol
 open Lean
 
-private def roundingMode (j : Json) : Except String RoundingMode := do
+def roundingMode (j : Json) : Except String RoundingMode := do
   match ← j.getStr? with
   | "floor" => pure .floor
   | "ceiling" => pure .ceiling
@@ -21,7 +21,7 @@ private def positiveDenominator (j : Json) : Except String Int := do
   ensure (0 < d) "RATE_DENOMINATOR: expected a positive integer string"
   return d
 
-private def parseRounding (j : Json) : Except String RoundingRule := do
+def parseRounding (j : Json) : Except String RoundingRule := do
   fields j ["mode", "scale"]
   return ⟨← readField j "mode" roundingMode, ← readField j "scale" scale⟩
 
