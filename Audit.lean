@@ -55,3 +55,17 @@ import AccountingCore.Protocol
 #print axioms AccountingCore.Protocol.checked_statements_balanced
 #print axioms AccountingCore.Protocol.closeLedger_ok
 #print axioms AccountingCore.Protocol.closed_rows_clear
+#print axioms AccountingCore.share_zero
+#print axioms AccountingCore.share_whole
+#print axioms AccountingCore.allocateFrom_sum
+#print axioms AccountingCore.allocate_sum
+#print axioms AccountingCore.allocate_prefix
+#print axioms AccountingCore.Pool.releases_eq
+#print axioms AccountingCore.Pool.consume_conserves
+#print axioms AccountingCore.Pool.consume_exhausts
+#print axioms AccountingCore.Pool.consume_bounded
+#print axioms AccountingCore.share_le_of_le
+#print axioms AccountingCore.le_share_of_le
+#print axioms AccountingCore.receiveStock_amount
+#print axioms AccountingCore.issueStock_conserves
+#print axioms AccountingCore.disposalSplit_bounds

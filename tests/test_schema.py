@@ -13,7 +13,8 @@ def verify_examples(core, validator):
         "calculateStatements": "checkStatements", "calculateRate": "checkRate", "calculateClosing": "checkClosing",
     }
     for name, valid in (("calculate", None), ("check", True), ("check-wrong", False),
-                        ("calculate-statements", None), ("calculate-rate", None), ("calculate-closing", None)):
+                        ("calculate-statements", None), ("calculate-rate", None), ("calculate-closing", None),
+                        ("calculate-register", None)):
         raw = (ROOT / f"examples/{name}.json").read_text(encoding="utf-8")
         request = json.loads(raw)
         validator.validate(request)
@@ -70,6 +71,91 @@ def verify_boundaries(core, validator):
     for key, value, valid in (("temporaryAccounts", [], True), ("temporaryAccounts", ["revenue", "revenue"], False),
                               ("clearingAccount", 0, False), ("entryId", "", False)):
         agree(json.dumps(dict(closing, closing=dict(closing["closing"], **{key: value}))), valid)
+
+    verify_registers(agree)
+
+
+def verify_registers(agree):
+    example = json.loads((ROOT / "examples/calculate-register.json").read_text(encoding="utf-8"))
+
+    def variant(path, value=None, *, drop=False, base=example):
+        """Copy of base with the value at `path` replaced (or removed)."""
+        candidate = copy.deepcopy(base)
+        target = candidate
+        for step in path[:-1]:
+            target = target[step]
+        if drop:
+            del target[path[-1]]
+        else:
+            target[path[-1]] = value
+        return json.dumps(candidate)
+
+    register, first, opening = ["register"], ["register", "events", 1], ["register", "events", 0]
+    for path, value, valid in (
+        (opening + ["amount"], "1" * 64, True), (opening + ["amount"], "1" * 65, False),
+        (opening + ["amount"], "01", False),
+        (opening + ["amount"], "100\n", False), (opening + ["amount"], 100, False),
+        (register + ["rounding"], "floor", True), (register + ["rounding"], "halfEven", False),
+        (register + ["rounding"], {"mode": "floor", "scale": 0}, False),
+        (register + ["method"], "movingAverage", True), (register + ["method"], "lifo", False),
+        (register + ["type"], "ledger", False), (register + ["type"], "payables", False),
+        (register + ["unit"], {"id": "USD", "scale": 18}, True), (register + ["unit"], {"id": "USD", "scale": 19}, False),
+        (register + ["surprise"], 1, False), (register + ["asOfDay"], 1, False),
+        (register + ["accounts"], {"control": "inventory"}, False),
+        (register + ["accounts"], {"control": "inventory", "openingOffset": "o", "gain": "g"}, False),
+        (first + ["surprise"], "x", False), (first + ["kind"], "receipt", False), (first + ["kind"], "adjust", False),
+        (first + ["offset"], "", False), (first + ["offset"], 5, False),
+        (register + ["external"], [{"account": "inventory", "amount": "5"}], True),
+        (register + ["external"], [{"account": "inventory", "amount": "5", "x": 1}], False),
+        (register + ["external"], [{"account": "inventory", "amount": "1" * 65}], False),
+        (register + ["external"], [{"account": f"a{i}", "amount": "0"} for i in range(11)], False),
+        (register + ["events"], [], True), (register + ["events"], {}, False),
+        (["operation"], "calculateRegisters", False), (["input"], {}, False),
+    ):
+        agree(variant(path, value), valid)
+    agree(variant(first + ["offset"], drop=True), False)
+    agree(variant(register + ["external"], drop=True), True)
+    agree(variant(register + ["method"], drop=True), False)
+
+    receipt = example["register"]["events"][2]
+    for count, valid in ((1000, True), (1001, False)):
+        events = [dict(receipt, id=f"r{i}", quantity="1", amount="1") for i in range(count)]
+        agree(variant(register + ["events"], events), valid)
+
+    documents = {"type": "receivables", "unit": {"id": "USD", "scale": 2}, "accounts": {"control": "ar", "openingOffset": "o"},
+                 "events": [{"id": "i1", "kind": "invoice", "party": "p", "document": "d", "amount": "100", "offset": "s",
+                             "dueDay": 5}]}
+    base = {"protocolVersion": 1, "operation": "calculateRegister", "register": documents}
+    agree(json.dumps(base), True)
+    for path, value, valid in (
+        (register + ["asOfDay"], 3652058, True), (register + ["asOfDay"], 3652059, False),
+        (register + ["asOfDay"], -1, False), (register + ["asOfDay"], 1.5, False), (register + ["asOfDay"], 2.0, True),
+        (register + ["asOfDay"], "3", False), (register + ["events", 0, "dueDay"], 3652059, False),
+        (register + ["events", 0, "dueDay"], 0, True), (register + ["type"], "payables", True),
+        (register + ["events", 0, "kind"], "payment", False), (register + ["events", 0, "kind"], "opening", False),
+        (register + ["rounding"], "floor", False), (register + ["method"], "fifo", False),
+    ):
+        agree(variant(path, value, base=base), valid)
+    agree(variant(register + ["events", 0, "offset"], drop=True, base=base), False)
+
+    assets = {"type": "assets", "unit": {"id": "JPY", "scale": 0}, "rounding": "floor",
+              "accounts": {"cost": "c", "accumulated": "a", "gain": "g", "loss": "l", "openingOffset": "o"},
+              "events": [{"id": "q", "kind": "acquire", "item": "x", "amount": "100", "residual": "0", "life": 3, "offset": "cash"},
+                         {"id": "d", "kind": "depreciate", "item": "x", "periods": 1, "offset": "e"},
+                         {"id": "s", "kind": "dispose", "item": "x", "proceeds": "0", "offset": "cash", "amount": "10"}]}
+    base = {"protocolVersion": 1, "operation": "calculateRegister", "register": assets}
+    agree(json.dumps(base), True)
+    for path, value, valid in (
+        (register + ["events", 0, "life"], 1200, True), (register + ["events", 0, "life"], 0, False),
+        (register + ["events", 0, "life"], 1201, False), (register + ["events", 0, "life"], 2.5, False),
+        (register + ["events", 1, "periods"], 0, False), (register + ["events", 1, "periods"], 1201, False),
+        (register + ["events", 1, "periods"], 2.0, True), (register + ["events", 2, "amount"], "100", True),
+        (register + ["events", 2, "amount"], 10, False),
+        (register + ["events", 0, "kind"], "opening", False), (register + ["rounding"], "ceiling", True),
+    ):
+        agree(variant(path, value, base=base), valid)
+    agree(variant(register + ["events", 2, "amount"], drop=True, base=base), True)
+    agree(variant(register + ["events", 0, "residual"], drop=True, base=base), False)
 
 
 def main():

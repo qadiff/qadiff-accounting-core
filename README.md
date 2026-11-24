@@ -13,6 +13,8 @@ For linked financial statements, use `calculateStatements` and `checkStatements`
 
 Use `calculateRate` and `checkRate` for exact rate application with an explicit rounding mode and target scale. The result includes the rounded amount and its exact fraction before rounding. [Rate specification](docs/SPEC.md#9-exact-rate-application-and-rounding)
 
+Use `calculateRegister` to value receivables, payables, FIFO or moving-average inventory, or fixed assets from ordered events. Core proposes their ledger in your accounts and reconciles each control account. [Register specification](docs/SPEC.md#11-subsidiary-registers)
+
 Use `calculateClosing` and `checkClosing` to transfer selected balances to a caller-supplied clearing account by unit, then open the next period from the nonzero post-closing balances. [Closing specification](docs/SPEC.md#10-closing-transfers-and-next-opening)
 
 ```mermaid

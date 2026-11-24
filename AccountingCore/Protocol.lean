@@ -1,5 +1,7 @@
 import AccountingCore
+import AccountingCore.LedgerProtocol
 import AccountingCore.RateProtocol
+import AccountingCore.RegisterProtocol
 import AccountingCore.StatementProtocol
 
 namespace AccountingCore.Protocol
@@ -10,62 +12,9 @@ def maxCheckRequestBytes : Nat := 256 * 1024 * 1024
 def requestLimitError : String := "LIMIT: request exceeds 256 MiB"
 
 private def protocolVersion : Nat := 1
-private def maxEntries : Nat := 1000
 
 private def envelope (ok : Bool) (payload : List (String × Json)) : Json :=
   Json.mkObj ([("protocolVersion", toJson protocolVersion), ("ok", toJson ok)] ++ payload)
-
-def parsePosting (j : Json) : Except String Posting := do
-  fields j ["account", "unit", "amount"]
-  pure { key := ← parseKey j, amount := ← readAmount j "amount" }
-
-def parseUnit (j : Json) : Except String UnitDef := do
-  fields j ["id", "scale"]
-  let scale ← naturalUpTo (← j.getObjVal? "scale") 18
-    "UNIT_SCALE: expected a whole JSON number from 0 to 18"
-  pure { id := ← readField j "id" identifier, scale }
-
-def parseEntry (j : Json) : Except String Entry := do
-  fields j ["id", "postings"]
-  let postings ← readList j "postings" maxLedgerPostings parsePosting
-  ensure (!postings.isEmpty) "EMPTY_ENTRY: at least one posting is required"
-  pure { id := ← readField j "id" identifier, postings }
-
-def parseInput (j : Json) : Except String Input := do
-  fields j ["units", "opening", "entries"]
-  pure { units := ← readList j "units" 100 parseUnit,
-         opening := ← readList j "opening" maxLedgerPostings parsePosting,
-         entries := ← readList j "entries" maxEntries parseEntry }
-
-/-- Ledger and statement operations use the same admission rules and trial balance. -/
-def checkedRows (i : Input) : Except String (List Row) := do
-  validateLedger i
-  let rows := specifiedRows i
-  ensure (rows.all fun r => [r.opening, r.debit, r.credit, r.closing].all amountFits)
-    "LIMIT_RESULT: aggregate amount exceeds 1024 characters"
-  pure rows
-
-def parseRow (j : Json) : Except String Row := do
-  fields j ["account", "unit", "opening", "debit", "credit", "closing"]
-  pure { key := ← parseKey j,
-         opening := ← readAmount j "opening", debit := ← readAmount j "debit",
-         credit := ← readAmount j "credit", closing := ← readAmount j "closing" }
-
-def parseResult (j : Json) : Except String Result := do
-  fields j ["rows", "carryForward"]
-  pure { rows := ← readList j "rows" maxLedgerPostings parseRow,
-         carryForward := ← readList j "carryForward" maxLedgerPostings parsePosting }
-
-def postingJson (p : Posting) : Json := Json.mkObj
-  [("account", toJson p.key.account), ("unit", toJson p.key.unit), ("amount", amountJson p.amount)]
-
-def rowJson (r : Row) : Json := Json.mkObj
-  [("account", toJson r.key.account), ("unit", toJson r.key.unit),
-   ("opening", amountJson r.opening), ("debit", amountJson r.debit),
-   ("credit", amountJson r.credit), ("closing", amountJson r.closing)]
-
-def resultJson (r : Result) : Json := Json.mkObj
-  [("rows", toJson (r.rows.map rowJson)), ("carryForward", toJson (r.carryForward.map postingJson))]
 
 private def diagnostics (expected r : Result) : Array String := Id.run do
   let candidateRows := r.rows.foldl (fun (rows : Std.HashMap Key (List Row)) row =>
@@ -108,9 +57,6 @@ private def parseClosingResult (j : Json) : Except String ClosingResult := do
   fields j ["closingEntries", "ledger"]
   return ⟨← readList j "closingEntries" 1 parseEntry, ← readField j "ledger" parseResult⟩
 
-private def entryJson (entry : Entry) : Json := Json.mkObj
-  [("id", toJson entry.id), ("postings", toJson (entry.postings.map postingJson))]
-
 /-- Check the rule against the validated input, then return the closing entry and the trial balance
 of the expanded ledger. -/
 def closeLedger (input : Input) (rule : ClosingRule) : Except String (List Entry × List Row) := do
@@ -142,6 +88,9 @@ private def handle (j : Json) (requestBytes : Nat) : Except String Json := do
     unless operation == "checkRate" do
       ensure (requestBytes ≤ maxCalculateRequestBytes) "LIMIT: calculateRate request exceeds 16 MiB"
     return ← handleRate j (operation == "checkRate")
+  if operation == "calculateRegister" then
+    ensure (requestBytes ≤ maxCalculateRequestBytes) "LIMIT: calculateRegister request exceeds 16 MiB"
+    return envelope true [("result", ← handleRegister j)]
   if operation == "calculateClosing" || operation == "checkClosing" then
     unless operation == "checkClosing" do
       ensure (requestBytes ≤ maxCalculateRequestBytes) "LIMIT: calculateClosing request exceeds 16 MiB"
@@ -151,7 +100,7 @@ private def handle (j : Json) (requestBytes : Nat) : Except String Json := do
     | "check" => pure (true, false)
     | "calculateStatements" => pure (false, true)
     | "checkStatements" => pure (true, true)
-    | _ => throw "OPERATION: expected calculate, check, calculateStatements, checkStatements, calculateRate, checkRate, calculateClosing, or checkClosing"
+    | _ => throw "OPERATION: expected calculate, check, calculateStatements, checkStatements, calculateRate, checkRate, calculateClosing, checkClosing, or calculateRegister"
   unless shouldCheck do
     ensure (requestBytes ≤ maxCalculateRequestBytes) s!"LIMIT: {operation} request exceeds 16 MiB"
   let reportingFields := if shouldReport then ["reporting"] else []
@@ -177,13 +126,6 @@ private def handle (j : Json) (requestBytes : Nat) : Except String Json := do
       return envelope true [("result", resultJson reference)]
 
 /-! ## The executed paths satisfy the ledger theorems -/
-
-theorem checkedRows_ok {i : Input} {rows : List Row} (h : checkedRows i = .ok rows) :
-    validateLedger i = .ok () ∧ rows = specifiedRows i := by
-  obtain ⟨_, valid, h⟩ := bind_ok h
-  obtain ⟨-, h⟩ := ensure_bind_ok h
-  cases h
-  exact ⟨valid, rfl⟩
 
 /-- Every balance sheet returned by `calculateStatements` and checked by `checkStatements` balances. -/
 theorem checked_statements_balanced {i : Input} {rows : List Row} {r : Reporting} {s : StatementResult}

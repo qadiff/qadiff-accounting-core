@@ -1,5 +1,10 @@
 # Change log
 
+## Subsidiary registers in Core — 2026-11-25
+
+- Add `calculateRegister` for receivables, payables, inventory (FIFO and moving average) and fixed assets. Core values the events, proposes the ledger in the caller's accounts and reconciles each control account with that ledger and with supplied external balances.
+- Add cumulative-rounding allocation (formerly proposal P02). Prove that it preserves the total, that lot and depreciation releases follow it, that stock value is conserved, and that disposals keep residual floors.
+
 ## Duplicate property rejection — 2026-11-25
 
 - Reject a repeated property name in any JSON object with `DUPLICATE_PROPERTY`. Lean's parser kept the last value, so a request could carry two operations or two amounts and run with one of them.

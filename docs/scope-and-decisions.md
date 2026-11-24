@@ -1,5 +1,11 @@
 # Scope and decisions
 
+## 2026-11-25 Subsidiary registers in Core
+
+- Revise the 2026-11-23 decision that kept stock and depreciation calculations in callers. The register amounts are jurisdiction-neutral arithmetic once the caller has chosen the method, life, residual, rounding and accounts, so Core now computes them. The application still chooses those inputs, orders and dates the events, and checks its user interface's request shape.
+- Run a whole register in one request. Dependent rounding steps such as moving-average pools and disposals would otherwise need one Core process per step.
+- Keep every release as a cumulative rounded share. Successive issues or depreciation then add up exactly, and a lot or basis is fully released when its weight is used.
+
 ## 2026-11-25 Duplicate JSON properties
 
 - Parse requests with Lean's JSON grammar and string decoding, but reject a repeated property name in any object. Another JSON reader could keep the first value where Lean kept the last, so an accounting request must not depend on the reader.

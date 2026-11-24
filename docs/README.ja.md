@@ -23,6 +23,10 @@ lake build
 
 サンプルのJPYでは、PLの当期純利益は160、BSの資産は2,100、負債は440、純資産は1,660です。CSの期首現金1,300に営業150、投資−220、財務350を足すと、BSと同じ期末現金1,580になります。 [JSON入力例](../examples/calculate-statements.json)・[3表の仕様](SPEC.md#8-linked-financial-statements)
 
+## 補助簿・台帳
+
+`calculateRegister` は売掛金・買掛金、先入先出法か移動平均法の在庫、固定資産の取引を日付順に受け取ります。残高、払出原価、減価償却、除却損益と仕訳案をすべてLeanで計算し、統制勘定を仕訳案の元帳と外部の残高に照合します。[台帳の仕様](SPEC.md#11-subsidiary-registers)
+
 ## 締切仕訳と繰越
 
 `calculateClosing` に締める科目と振替先を渡すと、単位ごとに貸借が一致する振替仕訳と締切後元帳が得られます。締切後の `carryForward` を翌期首へ渡します。締切仕訳と元帳は `checkClosing` で照合できます。当期の3表には、決算整理を反映した締切前の元帳を使います。[JSON入力例](../examples/calculate-closing.json) · [締切の仕様](SPEC.md#10-closing-transfers-and-next-opening)

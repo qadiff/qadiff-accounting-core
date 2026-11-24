@@ -2,6 +2,12 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-25 · Subsidiary registers
+
+- The standard-axiom audit passed for 68 public theorems, including allocation, pool, stock-value and disposal theorems. `lake env leanchecker --fresh` passed for `AccountingCore` and `AccountingCore.Protocol`.
+- `python3 tests/test_registers.py` passed 287 Core calls against an independent Fraction oracle. The calls covered fixed receivable, inventory and asset cases from the browser tests, 40 seeded random registers of each type, every rejection code with its event id, and limits. The schema agreed with the executable on 10 examples and 87 boundary cases.
+- The ledger, statement, rate and closing suites passed. Replaying their 510 requests against tag `202611250528` changed only the ten responses already recorded below.
+
 ## 2026-11-25 · Duplicate property rejection
 
 - 160 ledger protocol calls passed, including repeated `operation`, `protocolVersion`, `units`, posting `amount` (plain and escaped) and candidate `carryForward` names. Before this change all of them were accepted with the last value.

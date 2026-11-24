@@ -2,7 +2,7 @@
 
 Status labels are deliberately separate: **proved** means a named Lean theorem was checked; **tested** means executable cases passed; **proposed** means not implemented. No item certifies an entire accounting application.
 
-**By definition** marks a theorem whose proof only unfolds definitions (`rfl`, `decide` or the defining cases). Such a theorem shows that the code states the specification directly; it derives no further property. Of the 54 audited theorems, 12 hold by definition and 42 are derived by induction or arithmetic.
+**By definition** marks a theorem whose proof only unfolds definitions (`rfl`, `decide` or the defining cases). Such a theorem shows that the code states the specification directly; it derives no further property. Of the 68 audited theorems, 12 hold by definition and 56 are derived by induction or arithmetic.
 
 | ID | Exact scope | Evidence in 0.1.0 | Boundary |
 |---|---|---|---|
@@ -29,6 +29,10 @@ Status labels are deliberately separate: **proved** means a named Lean theorem w
 | G21 | Each account and unit in the opening or journal has exactly one trial-balance row | **Proved** `rows_keys_nodup`, `keys_nodup` and `mem_keys` | Row order is presentation only |
 | G22 | In a validated ledger each unit's closing balances sum to zero and its debit turnover equals its credit turnover | **Proved** `validateLedger_balanced`, `trial_balance` and `validated_trial_balance`, using `trial_balance_opening`, `trial_balance_closing` and `sum_net_keys` | The caller supplies every entry of the period |
 | G23 | A request that repeats a property name in any object is rejected before any operation runs | **Tested** at the top level, in nested input and candidate objects, and with escaped names | The parser is outside the proof boundary |
+| G24 | Cumulative-rounding allocation preserves the total: the parts sum to the total and each prefix is the rounded share of its weights. Successive releases of a lot or depreciable basis are this allocation | **Proved** `allocate_sum`, `allocate_prefix`, `allocateFrom_sum` and `Pool.releases_eq` | The caller chooses the weights and the rounding mode |
+| G25 | A stock receipt adds exactly its amount, and an issue's cost plus the remaining stock value equals the value before. An exhausted lot is fully released | **Proved** `receiveStock_amount`, `issueStock_conserves` and `Pool.consume_exhausts`. The issue theorem assumes lots whose release tracks their consumption, which receipts create. **Tested**: whole registers against an independent Python oracle | The caller chooses the cost method and orders the events |
+| G26 | Depreciation never releases more than the depreciable basis. A disposal leaves both parts with book value of at least their residual | **Proved** `Pool.consume_bounded` and `disposalSplit_bounds` | The caller supplies cost, residual and life |
+| G27 | A register's control totals, proposed ledger and reconciliation agree, and external differences are computed by Core | **Tested** against an independent Python oracle and the browser register tests | External balances are the caller's figures |
 
 The public theorem assumptions are printed by [Audit.lean](../Audit.lean) and checked by [check_proofs.py](../scripts/check_proofs.py). The allow-list contains only Lean's standard `propext`, `Classical.choice`, and `Quot.sound`. No incomplete-proof axioms or added accounting axioms are allowed.
 
@@ -36,7 +40,6 @@ The public theorem assumptions are printed by [Audit.lean](../Audit.lean) and ch
 
 | ID | Proposal | Acceptance needed before claiming it |
 |---|---|---|
-| P02 | Allocate remainder across multiple rounded amounts to preserve a chosen total | Explicit allocation inputs plus a proof that the distributed amounts sum to the target |
 | P03 | Optimized indexed implementation refines the same reference meaning | Refinement proof plus large-book measurements; checker remains reference-based |
 | P04 | Fixed, externally consumable releases | Published source revision, artifact digests, provenance and platform-specific tests |
 

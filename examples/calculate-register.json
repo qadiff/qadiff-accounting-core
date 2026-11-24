@@ -1,0 +1,20 @@
+{
+  "protocolVersion": 1,
+  "operation": "calculateRegister",
+  "register": {
+    "type": "inventory",
+    "unit": {"id": "USD", "scale": 2},
+    "method": "fifo",
+    "rounding": "halfAwayFromZero",
+    "accounts": {"control": "inventory", "openingOffset": "opening-balance"},
+    "events": [
+      {"id": "e1", "kind": "opening", "item": "widget", "quantity": "3000000", "amount": "100"},
+      {"id": "e2", "kind": "issue", "item": "widget", "quantity": "1000000", "offset": "cost-of-goods-sold"},
+      {"id": "e3", "kind": "receipt", "item": "widget", "quantity": "2000000", "amount": "200", "offset": "cash"},
+      {"id": "e4", "kind": "issue", "item": "widget", "quantity": "1000000", "offset": "cost-of-goods-sold"},
+      {"id": "e5", "kind": "issue", "item": "widget", "quantity": "1000000", "offset": "cost-of-goods-sold"},
+      {"id": "e6", "kind": "issue", "item": "widget", "quantity": "2000000", "offset": "cost-of-goods-sold"}
+    ],
+    "external": [{"account": "inventory", "amount": "0"}]
+  }
+}

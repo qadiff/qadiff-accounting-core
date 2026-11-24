@@ -147,3 +147,51 @@ For every nonzero closing balance of a selected account and unit, the reference 
 The operation validates the original ledger and the full expanded ledger. The result is `{closingEntries, ledger}`, where `ledger` uses the result format from §5. For a successful close its `carryForward` is the subsequent opening under the same unit definitions and account ids. The same size bounds apply after adding a transfer entry. To preserve period PL and CS, calculate the statements for the adjusted period before appending the closing transfers. The application chooses the interval and closing policy. It owns approval, posting, locking and reopening of periods, including protecting the approved snapshot and retaining the history. [Executable example](../examples/calculate-closing.json)
 
 `checkClosing` checks the same input/rule and adds a candidate `result`. Closing entries and their posting order match the emitted reference, and the ledger rows and carry-forward match as permutations. A well-formed mismatch returns `valid:false` with `CLOSING_MISMATCH`. Lean proves that the generated pairs balance in each unit, cancel the supplied balances at each non-clearing key, and transfer their signed total to the clearing key in that unit when the clearing account is separate from every source account. For the ledger itself it proves that after the closing entry every selected account has a zero balance in every unit, the clearing account gains each unit's transferred total, and the post-closing carry-forward contains no selected account. These ledger theorems assume that the clearing account is not selected, which the operation rejects with `CLOSING_ACCOUNT_OVERLAP`. The operation returns exactly the trial balance of the expanded ledger that the theorems describe.
+
+## 11. Subsidiary registers
+
+`calculateRegister` values one subsidiary register from ordered source events and proposes its ledger. Core performs every amount calculation: open document balances, inventory cost layers, depreciation, disposal splits, gains and losses, control totals and their reconciliation. The caller orders the events (for example by date), chooses the accounts and rounding, and checks the request shape of its own user interface. Request: `{protocolVersion:1, operation:"calculateRegister", register}`.
+
+`register` has `type`, `unit` (a §1 unit definition), `accounts`, `events` (at most 1000) and optionally `external`: at most ten `{account, amount}` balances of the control accounts kept elsewhere, such as a general ledger. Account ids within `accounts` are distinct, and no event's `offset` may be one of them. Register amounts are canonical integer strings of at most 64 characters in the unit's minor units. Inventory quantities use the same representation at a scale the caller chooses. Day numbers are whole numbers from 0 to 3652058.
+
+| `type` | Further properties | `accounts` |
+|---|---|---|
+| `receivables`, `payables` | optional `asOfDay` | `control`, `openingOffset` |
+| `inventory` | `method` (`fifo` or `movingAverage`), `rounding` (a §9 mode) | `control`, `openingOffset` |
+| `assets` | `rounding` | `cost`, `accumulated`, `gain`, `loss`, `openingOffset` |
+
+Each event has `id` and `kind` plus the properties of its kind. Unlisted properties are rejected with `EVENT_FIELDS:<id>`.
+
+| Type | `kind` | Properties |
+|---|---|---|
+| documents | `opening` | `party`, `document`, `amount`, optional `dueDay` |
+| documents | `invoice` | `party`, `document`, `amount`, `offset`, optional `dueDay` |
+| documents | `payment`, `credit` | `party`, `document`, `amount`, `offset` |
+| inventory | `opening` | `item`, `quantity`, `amount` |
+| inventory | `receipt` | `item`, `quantity`, `amount`, `offset` |
+| inventory | `issue` | `item`, `quantity`, `offset` |
+| assets | `opening` | `item`, `amount` (gross cost), `residual`, `life`, `accumulated`, `periods` (elapsed life) |
+| assets | `acquire` | `item`, `amount`, `residual`, `life`, `offset` |
+| assets | `depreciate` | `item`, `periods`, `offset` |
+| assets | `dispose` | `item`, `proceeds`, `offset`, optional `amount` (disposed cost; the whole remaining cost when absent) |
+
+Rules, rejected with `<CODE>:<event id>`:
+
+- Documents are identified by party and document. Amounts are positive (`AMOUNT_NOT_POSITIVE`). An opening or invoice creates a new document (`DUPLICATE_DOCUMENT`). A payment or credit settles an existing one (`UNKNOWN_DOCUMENT`) by at most its balance (`SETTLEMENT_EXCEEDS_BALANCE`). For receivables the control balance is the sum of open balances; for payables it is its negation. An unpaid document with a due day is `max(0, asOfDay - dueDay)` days overdue.
+- Inventory quantities are positive (`QUANTITY_NOT_POSITIVE`) and receipt amounts nonnegative (`AMOUNT_NEGATIVE`). FIFO keeps one lot per receipt. Moving average merges the remaining stock with each receipt. An issue takes quantity from the oldest lots and may not exceed the stock on hand (`ISSUE_EXCEEDS_STOCK`). A lot releases the rounded share `amount × consumed / quantity` cumulatively, so its issues add up to its amount when it is exhausted.
+- An asset is identified by `item` (`DUPLICATE_ASSET`, `UNKNOWN_ASSET` for an unknown or fully disposed asset). Gross cost is positive, residual and accumulated depreciation nonnegative (`RESIDUAL_NEGATIVE`, `ACCUMULATED_NEGATIVE`), and the residual at most the cost (`RESIDUAL_EXCEEDS_GROSS`). Life is 1 to 1200 periods (`LIFE_RANGE`), elapsed life 0 to 1200 (`ELAPSED_RANGE`) and depreciation 1 to 1200 periods (`PERIODS_RANGE`). These are whole JSON numbers, and a negative value gets the range code. An opening asset's accumulated depreciation is at most cost minus residual, is zero when no life has elapsed and is the whole depreciable amount at the end of life (`OPENING_DEPRECIATION`).
+- Straight-line depreciation releases the depreciable amount over the remaining life by cumulative rounding. It may not exceed the remaining life (`DEPRECIATION_EXCEEDS_LIFE`).
+- Disposing a cost (positive: `AMOUNT_NOT_POSITIVE`; proceeds nonnegative: `PROCEEDS_NEGATIVE`; at most the remaining cost: `DISPOSAL_EXCEEDS_COST`, checked in this order) keeps the rounded proportional residual with the remaining cost. It removes the rounded proportional accumulated depreciation, clamped so that both parts keep book value at least their residual, and restarts depreciation of the remaining book value above residual over the remaining life. The gain or loss is proceeds minus the disposed book value.
+
+Proposed postings use the caller's accounts. Openings accumulate per account against `openingOffset`. Other events post one entry with the event id and its nonzero amounts:
+
+| Event | Debit-positive postings |
+|---|---|
+| invoice | control `±amount`, offset `∓amount` (the upper sign for receivables) |
+| payment, credit | control `∓amount`, offset `±amount` |
+| inventory receipt / issue | control `+amount`, offset `-amount` / offset `+cost`, control `-cost` |
+| asset acquisition | cost `+gross`, offset `-gross` |
+| depreciation | offset `+depreciation`, accumulated `-depreciation` |
+| disposal | offset `+proceeds`, accumulated `+removed`, cost `-disposed cost`, gain or loss account `-(gain or loss)` |
+
+The proposed ledger passes the §2 gate. The result is `{movements, balances, opening, entries, ledger, reconciliation}`. `movements` has one record per event: the balance after the event for documents; quantity, amount, stock balances and lot `allocations` for inventory; gross, accumulated, book value, elapsed life and any `depreciation`, `disposedCost`, `disposedAccumulated`, `proceeds` and `gainOrLoss` for assets. `balances` lists each party's documents, including settled ones, with their original amount and balance; item stock with its remaining layers; or each asset with its residual, life and `disposed` flag. `ledger` is the §5 result of the proposed ledger. `reconciliation` gives each control account's `detail` total, its `ledger` balance, `ledgerDifference = ledger - detail` and `ledgerMatches`. With an external balance it also gives `external`, `externalDifference = external - detail` and `externalMatches`. Optional properties are omitted when they do not apply. Lean proves the allocation and value-conservation properties listed as G24 to G27 in [guarantees.md](guarantees.md).

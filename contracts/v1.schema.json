@@ -68,6 +68,14 @@
         "input": { "$ref": "#/$defs/input" }, "closing": { "$ref": "#/$defs/closingRule" },
         "result": { "$ref": "#/$defs/closingResult" }
       }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocolVersion", "operation", "register"],
+      "properties": {
+        "protocolVersion": { "const": 1 }, "operation": { "const": "calculateRegister" },
+        "register": { "$ref": "#/$defs/register" }
+      }
     }
   ],
   "$defs": {
@@ -117,6 +125,171 @@
         "closingEntries": { "type": "array", "maxItems": 1, "items": { "$ref": "#/$defs/entry" } },
         "ledger": { "$ref": "#/$defs/result" }
       }
+    },
+    "registerAmount": { "type": "string", "maxLength": 64, "pattern": "^(0|-?[1-9][0-9]*)(?![\\s\\S])" },
+    "dayNumber": { "type": "integer", "minimum": 0, "maximum": 3652058 },
+    "registerRounding": { "enum": ["floor", "ceiling", "towardZero", "awayFromZero", "halfAwayFromZero"] },
+    "registerExternal": {
+      "type": "array", "maxItems": 10,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["account", "amount"],
+        "properties": { "account": { "$ref": "#/$defs/identifier" }, "amount": { "$ref": "#/$defs/registerAmount" } }
+      }
+    },
+    "documentEvent": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "kind", "party", "document", "amount"],
+          "properties": {
+            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "opening" },
+            "party": { "$ref": "#/$defs/identifier" }, "document": { "$ref": "#/$defs/identifier" },
+            "amount": { "$ref": "#/$defs/registerAmount" }, "dueDay": { "$ref": "#/$defs/dayNumber" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "kind", "party", "document", "amount", "offset"],
+          "properties": {
+            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "invoice" },
+            "party": { "$ref": "#/$defs/identifier" }, "document": { "$ref": "#/$defs/identifier" },
+            "amount": { "$ref": "#/$defs/registerAmount" }, "offset": { "$ref": "#/$defs/identifier" },
+            "dueDay": { "$ref": "#/$defs/dayNumber" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "kind", "party", "document", "amount", "offset"],
+          "properties": {
+            "id": { "$ref": "#/$defs/identifier" }, "kind": { "enum": ["payment", "credit"] },
+            "party": { "$ref": "#/$defs/identifier" }, "document": { "$ref": "#/$defs/identifier" },
+            "amount": { "$ref": "#/$defs/registerAmount" }, "offset": { "$ref": "#/$defs/identifier" }
+          }
+        }
+      ]
+    },
+    "inventoryEvent": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "kind", "item", "quantity", "amount"],
+          "properties": {
+            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "opening" },
+            "item": { "$ref": "#/$defs/identifier" }, "quantity": { "$ref": "#/$defs/registerAmount" },
+            "amount": { "$ref": "#/$defs/registerAmount" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "kind", "item", "quantity", "amount", "offset"],
+          "properties": {
+            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "receipt" },
+            "item": { "$ref": "#/$defs/identifier" }, "quantity": { "$ref": "#/$defs/registerAmount" },
+            "amount": { "$ref": "#/$defs/registerAmount" }, "offset": { "$ref": "#/$defs/identifier" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "kind", "item", "quantity", "offset"],
+          "properties": {
+            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "issue" },
+            "item": { "$ref": "#/$defs/identifier" }, "quantity": { "$ref": "#/$defs/registerAmount" },
+            "offset": { "$ref": "#/$defs/identifier" }
+          }
+        }
+      ]
+    },
+    "assetEvent": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "kind", "item", "amount", "residual", "life", "accumulated", "periods"],
+          "properties": {
+            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "opening" },
+            "item": { "$ref": "#/$defs/identifier" }, "amount": { "$ref": "#/$defs/registerAmount" },
+            "residual": { "$ref": "#/$defs/registerAmount" }, "life": { "type": "integer", "minimum": 1, "maximum": 1200 },
+            "accumulated": { "$ref": "#/$defs/registerAmount" }, "periods": { "type": "integer", "minimum": 0, "maximum": 1200 }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "kind", "item", "amount", "residual", "life", "offset"],
+          "properties": {
+            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "acquire" },
+            "item": { "$ref": "#/$defs/identifier" }, "amount": { "$ref": "#/$defs/registerAmount" },
+            "residual": { "$ref": "#/$defs/registerAmount" }, "life": { "type": "integer", "minimum": 1, "maximum": 1200 },
+            "offset": { "$ref": "#/$defs/identifier" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "kind", "item", "periods", "offset"],
+          "properties": {
+            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "depreciate" },
+            "item": { "$ref": "#/$defs/identifier" }, "periods": { "type": "integer", "minimum": 1, "maximum": 1200 },
+            "offset": { "$ref": "#/$defs/identifier" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "kind", "item", "proceeds", "offset"],
+          "properties": {
+            "id": { "$ref": "#/$defs/identifier" }, "kind": { "const": "dispose" },
+            "item": { "$ref": "#/$defs/identifier" }, "proceeds": { "$ref": "#/$defs/registerAmount" },
+            "offset": { "$ref": "#/$defs/identifier" }, "amount": { "$ref": "#/$defs/registerAmount" }
+          }
+        }
+      ]
+    },
+    "register": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["type", "unit", "accounts", "events"],
+          "properties": {
+            "type": { "enum": ["receivables", "payables"] }, "unit": { "$ref": "#/$defs/unit" },
+            "accounts": {
+              "type": "object", "additionalProperties": false, "required": ["control", "openingOffset"],
+              "properties": { "control": { "$ref": "#/$defs/identifier" }, "openingOffset": { "$ref": "#/$defs/identifier" } }
+            },
+            "events": { "type": "array", "maxItems": 1000, "items": { "$ref": "#/$defs/documentEvent" } },
+            "asOfDay": { "$ref": "#/$defs/dayNumber" }, "external": { "$ref": "#/$defs/registerExternal" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["type", "unit", "accounts", "events", "method", "rounding"],
+          "properties": {
+            "type": { "const": "inventory" }, "unit": { "$ref": "#/$defs/unit" },
+            "accounts": {
+              "type": "object", "additionalProperties": false, "required": ["control", "openingOffset"],
+              "properties": { "control": { "$ref": "#/$defs/identifier" }, "openingOffset": { "$ref": "#/$defs/identifier" } }
+            },
+            "events": { "type": "array", "maxItems": 1000, "items": { "$ref": "#/$defs/inventoryEvent" } },
+            "method": { "enum": ["fifo", "movingAverage"] }, "rounding": { "$ref": "#/$defs/registerRounding" },
+            "external": { "$ref": "#/$defs/registerExternal" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["type", "unit", "accounts", "events", "rounding"],
+          "properties": {
+            "type": { "const": "assets" }, "unit": { "$ref": "#/$defs/unit" },
+            "accounts": {
+              "type": "object", "additionalProperties": false,
+              "required": ["cost", "accumulated", "gain", "loss", "openingOffset"],
+              "properties": {
+                "cost": { "$ref": "#/$defs/identifier" }, "accumulated": { "$ref": "#/$defs/identifier" },
+                "gain": { "$ref": "#/$defs/identifier" }, "loss": { "$ref": "#/$defs/identifier" },
+                "openingOffset": { "$ref": "#/$defs/identifier" }
+              }
+            },
+            "events": { "type": "array", "maxItems": 1000, "items": { "$ref": "#/$defs/assetEvent" } },
+            "rounding": { "$ref": "#/$defs/registerRounding" }, "external": { "$ref": "#/$defs/registerExternal" }
+          }
+        }
+      ],
+      "$comment": "Core additionally checks distinct account ids, offsets outside the register accounts, external balances for distinct control accounts, unique event ids and per-event semantic rules (SPEC section 11)."
     },
     "unit": {
       "type": "object", "additionalProperties": false, "required": ["id", "scale"],
