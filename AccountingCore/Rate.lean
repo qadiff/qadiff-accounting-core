@@ -60,8 +60,10 @@ def calculateRate (input : RateInput) : RateResult :=
   { amount := roundRational (numerator * 10 ^ scale) denominator input.rounding.mode,
     scale, exactNumerator := numerator, exactDenominator := denominator }
 
+/-- Amount and scale match exactly. The exact fraction may use any positive denominator. -/
 def checkRateAgainst (expected candidate : RateResult) : Bool :=
-  decide (candidate = expected)
+  candidate.amount == expected.amount && candidate.scale == expected.scale && 0 < candidate.exactDenominator &&
+    candidate.exactNumerator * expected.exactDenominator == expected.exactNumerator * candidate.exactDenominator
 
 def checkRate (input : RateInput) (candidate : RateResult) : Bool :=
   checkRateAgainst (calculateRate input) candidate
@@ -168,7 +170,32 @@ theorem calculated_rate_preserves_scale (input : RateInput) :
     (calculateRate input).scale = input.rounding.scale := rfl
 
 theorem check_rate_correct (input : RateInput) (candidate : RateResult) :
-    checkRate input candidate = true ↔ candidate = calculateRate input := by
-  simp [checkRate, checkRateAgainst]
+    checkRate input candidate = true ↔
+      candidate.amount = (calculateRate input).amount ∧ candidate.scale = (calculateRate input).scale ∧
+      0 < candidate.exactDenominator ∧
+      candidate.exactNumerator * (calculateRate input).exactDenominator =
+        (calculateRate input).exactNumerator * candidate.exactDenominator := by
+  simp [checkRate, checkRateAgainst, and_assoc]
+
+theorem calculated_rate_denominator_pos (input : RateInput) (h : 0 < input.denominator) :
+    0 < (calculateRate input).exactDenominator :=
+  Int.mul_pos h (Int.pow_pos (by decide))
+
+/-- Every accepted exact fraction denotes the same rational number. -/
+theorem check_rate_fraction_unique {input : RateInput} (h : 0 < input.denominator) {first second : RateResult}
+    (accepted₁ : checkRate input first = true) (accepted₂ : checkRate input second = true) :
+    first.exactNumerator * second.exactDenominator = second.exactNumerator * first.exactDenominator := by
+  obtain ⟨-, -, -, cross₁⟩ := (check_rate_correct input first).mp accepted₁
+  obtain ⟨-, -, -, cross₂⟩ := (check_rate_correct input second).mp accepted₂
+  have positive := calculated_rate_denominator_pos input h
+  apply Int.eq_of_mul_eq_mul_right (Int.ne_of_gt positive)
+  calc first.exactNumerator * second.exactDenominator * (calculateRate input).exactDenominator
+      = (first.exactNumerator * (calculateRate input).exactDenominator) * second.exactDenominator := by
+        rw [Int.mul_assoc, Int.mul_comm second.exactDenominator, ← Int.mul_assoc]
+    _ = (calculateRate input).exactNumerator * first.exactDenominator * second.exactDenominator := by rw [cross₁]
+    _ = (second.exactNumerator * (calculateRate input).exactDenominator) * first.exactDenominator := by
+        rw [cross₂, Int.mul_assoc, Int.mul_comm first.exactDenominator, ← Int.mul_assoc]
+    _ = second.exactNumerator * first.exactDenominator * (calculateRate input).exactDenominator := by
+        rw [Int.mul_assoc, Int.mul_comm (calculateRate input).exactDenominator, ← Int.mul_assoc]
 
 end AccountingCore

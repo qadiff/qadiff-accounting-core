@@ -47,6 +47,8 @@ private def rateExample : RateInput := ⟨12320, 0, 212345, 10000000, ⟨.halfAw
 #guard (calculateRate rateExample).amount == 2616090
 #guard checkRate rateExample ⟨2616090, 4, 2616090400, 10000000⟩
 #guard !checkRate rateExample ⟨2616091, 4, 2616090400, 10000000⟩
+#guard checkRate rateExample ⟨2616090, 4, 3270113, 12500⟩
+#guard !checkRate rateExample ⟨2616090, 4, 3270113, 12501⟩
 #guard roundRational (-15) 10 .halfAwayFromZero == -2
 #guard roundRational (-15) 10 .ceiling == -1
 

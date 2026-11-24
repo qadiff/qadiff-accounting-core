@@ -134,7 +134,7 @@ Compute the exact fraction `N / D` in the original unit with `N = amount * numer
 | `awayFromZero` | Away from zero | 1.3 | −1.3 |
 | `halfAwayFromZero` | Nearest, with halfway cases away from zero | 1.3 | −1.3 |
 
-`checkRate` accepts the standard `{protocolVersion:1, operation:"checkRate", input, result}` request. All four result fields must match the representation above. A well-formed mismatch returns `valid:false` with `RATE_MISMATCH`. The request limits in §5 and the 1024-character limits on each integer string in §1 apply to input and output.
+`checkRate` accepts the standard `{protocolVersion:1, operation:"checkRate", input, result}` request. `amount` and `scale` must match exactly. The exact fraction may use any positive denominator that denotes the same value, so `3270113/12500` and `2616090400/10000000` are both accepted in the example above. A well-formed mismatch returns `valid:false` with `RATE_MISMATCH`. The request limits in §5 and the 1024-character limits on each integer string in §1 apply to input and output.
 
 Lean proves exactness when divisible, the directed intervals, the sign reflection and tie rule, and the error bounds for a positive denominator. The error is strictly less than one target unit for all modes and at most half a target unit for the nearest mode. Callers select the rate, target scale, and which amounts or totals to submit. A posting uses the amount at the scale declared for its unit.
 

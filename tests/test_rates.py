@@ -71,6 +71,17 @@ def test_rejection_and_mismatch(core):
                              ("exactNumerator", "26160904"), ("exactDenominator", "100000")):
         candidate = dict(expected, **{field: incorrect})
         expect_verdict(core.request("checkRate", data, candidate), valid=False, errors=["RATE_MISMATCH"])
+    # Any positive-denominator representation of the exact fraction is accepted.
+    for numerator, denominator in (("3270113", "12500"), ("130804520", "500000"), ("26160904000", "100000000")):
+        equivalent = dict(expected, exactNumerator=numerator, exactDenominator=denominator)
+        expect_verdict(core.request("checkRate", data, equivalent), valid=True)
+    different = dict(expected, exactNumerator="3270113", exactDenominator="12501")
+    expect_verdict(core.request("checkRate", data, different), valid=False, errors=["RATE_MISMATCH"])
+    negative = rate_input(-1050, 2, -2, 3, "halfAwayFromZero", 1)
+    reduced = dict(compare(core, negative), exactNumerator="7", exactDenominator="1")
+    expect_verdict(core.request("checkRate", negative, reduced), valid=True)
+    expect_rejection(core.request("checkRate", negative, dict(reduced, exactNumerator="-7", exactDenominator="-1")),
+                     "RATE_DENOMINATOR")
     expect_rejection(core.request("checkRate", data, dict(expected, extra=True)), "FIELDS")
     expect_rejection(core.request("checkRate", data, dict(expected, exactDenominator="0")), "RATE_DENOMINATOR")
     missing = {name: value for name, value in expected.items() if name != "scale"}

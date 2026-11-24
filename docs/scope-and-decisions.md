@@ -1,5 +1,9 @@
 # Scope and decisions
 
+## 2026-11-25 Rate checker fractions
+
+- Compare the candidate's exact fraction with the reference by cross-multiplication. An independent implementation need not reproduce Core's unreduced representation. Keep exact comparison of the rounded amount and scale.
+
 ## 2026-11-25 Proved trial balance and closing
 
 - State the trial-balance invariants as theorems about `specifiedRows`: one row per posted key, zero closing totals and equal debit and credit turnover in each unit of a validated ledger.

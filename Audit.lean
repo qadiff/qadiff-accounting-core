@@ -32,6 +32,8 @@ import AccountingCore.Protocol
 #print axioms AccountingCore.round_rational_negation
 #print axioms AccountingCore.calculated_rate_preserves_scale
 #print axioms AccountingCore.check_rate_correct
+#print axioms AccountingCore.calculated_rate_denominator_pos
+#print axioms AccountingCore.check_rate_fraction_unique
 #print axioms AccountingCore.closing_postings_balance
 #print axioms AccountingCore.closing_postings_clear
 #print axioms AccountingCore.closing_postings_retain

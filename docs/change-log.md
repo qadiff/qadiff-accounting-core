@@ -1,5 +1,10 @@
 # Change log
 
+## Equivalent exact fractions in the rate checker — 2026-11-25
+
+- Accept any positive-denominator form of the exact fraction in `checkRate`, such as a reduced fraction, while the rounded amount and scale must still match exactly.
+- Prove that the reference denominator is positive and that every accepted fraction denotes the same value.
+
 ## Trial balance and closing proofs — 2026-11-25
 
 - Prove that each key has exactly one trial-balance row and that a validated ledger's units have zero closing totals and equal debit and credit turnover.

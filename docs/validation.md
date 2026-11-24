@@ -2,6 +2,10 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-25 · Equivalent fractions in the rate checker
+
+- The standard-axiom audit passed for 54 public theorems. 207 rate calls passed, including reduced and expanded forms of the exact fraction, a different fraction and a negative denominator. The schema agreed with the executable on nine examples and 22 boundary cases. The ledger, statement and closing suites passed unchanged.
+
 ## 2026-11-25 · Trial balance, balance sheet and closing proofs
 
 - Installed Lean 4.35.0 with elan. `lake build`, `lake exe core-tests`, the standard-axiom audit for 52 public theorems and `lake env leanchecker --fresh` for `AccountingCore` and `AccountingCore.Protocol` passed.
