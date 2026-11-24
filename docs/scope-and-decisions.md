@@ -1,5 +1,12 @@
 # Scope and decisions
 
+## 2026-11-25 Proved trial balance and closing
+
+- State the trial-balance invariants as theorems about `specifiedRows`: one row per posted key, zero closing totals and equal debit and credit turnover in each unit of a validated ledger.
+- Derive the balance-sheet identity from those theorems for `statementsFromRows` and `calculateStatements`. Remove the executable balance-sheet check, which the theorem shows cannot fail. Remove `statementsFromLedger`: it projected caller-supplied rows that the theorem does not cover. Callers recompute with `calculateStatements`.
+- Keep the cash-flow reconciliation as an executable check until the cash allocation rules are proved.
+- Prove the effect of closing on the expanded ledger itself, not only on the generated transfer pairs.
+
 ## 2026-11-23 Closing transfers
 
 - Add an explicit closing rule and calculation and check operations in protocol v1. Use one balanced entry with a transfer pair for each selected nonzero balance, within its declared unit.

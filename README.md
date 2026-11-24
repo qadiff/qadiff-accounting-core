@@ -61,7 +61,7 @@ See [protocol schema](contracts/v1.schema.json) and [protocol details](docs/SPEC
 
 ## Verification claims
 
-Lean checks the arithmetic, statement relationships, and rounding properties. The proof audit prints the transitive axioms of the public guarantee theorems. CI rejects proof warnings and restricts theorem dependencies to Lean's standard `propext`, `Classical.choice`, and `Quot.sound` axioms. [Ledger proofs](AccountingCore/Proofs.lean) · [Statements](AccountingCore/Statements.lean) · [Rounding](AccountingCore/Rate.lean) · [Audit](Audit.lean)
+Lean checks the arithmetic, the trial balance of every validated ledger, the balance sheet identity, closing, statement relationships, and rounding properties. The proof audit prints the transitive axioms of the public guarantee theorems. CI rejects proof warnings and restricts theorem dependencies to Lean's standard `propext`, `Classical.choice`, and `Quot.sound` axioms. [Ledger proofs](AccountingCore/Proofs.lean) · [Statements](AccountingCore/Statements.lean) · [Rounding](AccountingCore/Rate.lean) · [Audit](Audit.lean)
 
 The checker recomputes the reference meaning. It is **not a second independently authored accounting algorithm**. Passing it establishes agreement for the supplied snapshot; it is not a universal proof of an arbitrary C# program. The [guarantee table](docs/guarantees.md) distinguishes proofs, executable checks and unimplemented proposals.
 

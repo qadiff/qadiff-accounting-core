@@ -6,7 +6,7 @@ namespace AccountingCore
 structure Key where
   account : String
   unit : String
-  deriving Repr, BEq, DecidableEq, Inhabited, Hashable
+  deriving Repr, BEq, ReflBEq, LawfulBEq, DecidableEq, Inhabited, Hashable
 
 structure UnitDef where
   id : String
@@ -69,12 +69,13 @@ def reversePostings (ps : List Posting) : List Posting :=
 
 def movements (i : Input) : List Posting := i.entries.flatMap (·.postings)
 
-private def postingKeys (postings : List Posting) : List Key :=
+/-- Each account and unit in the opening or journal, once, in order of first appearance. -/
+def postingKeys (postings : List Posting) : List Key :=
   (postings.map (·.key)).eraseDups
 
 def keys (i : Input) : List Key := postingKeys (i.opening ++ movements i)
 
-private def rowFrom (opening journal : List Posting) (k : Key) : Row :=
+def rowFrom (opening journal : List Posting) (k : Key) : Row :=
   let openingBalance := net opening k
   let (debit, credit) := turnover journal k
   { key := k, opening := openingBalance, debit, credit, closing := openingBalance + debit - credit }
@@ -83,11 +84,12 @@ private def rowFrom (opening journal : List Posting) (k : Key) : Row :=
 def rowFor (i : Input) (k : Key) : Row :=
   rowFrom i.opening (movements i) k
 
+/-- One row per key. The journal is flattened once and shared by every row. -/
 def specifiedRows (i : Input) : List Row :=
   let journal := movements i
   (postingKeys (i.opening ++ journal)).map (rowFrom i.opening journal)
 
-private def carryFromRows (rows : List Row) : List Posting :=
+def carryFromRows (rows : List Row) : List Posting :=
   rows.filterMap fun r =>
     if r.closing = 0 then none else some { key := r.key, amount := r.closing }
 

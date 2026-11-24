@@ -34,3 +34,16 @@ import AccountingCore
 #print axioms AccountingCore.closing_postings_balance
 #print axioms AccountingCore.closing_postings_clear
 #print axioms AccountingCore.closing_postings_retain
+#print axioms AccountingCore.validateLedger_balanced
+#print axioms AccountingCore.keys_nodup
+#print axioms AccountingCore.mem_keys
+#print axioms AccountingCore.sum_net_keys
+#print axioms AccountingCore.trial_balance_opening
+#print axioms AccountingCore.trial_balance_closing
+#print axioms AccountingCore.trial_balance
+#print axioms AccountingCore.validated_trial_balance
+#print axioms AccountingCore.statementsFromRows_balanced
+#print axioms AccountingCore.calculateStatements_balanced
+#print axioms AccountingCore.closing_clears_temporary
+#print axioms AccountingCore.closing_moves_to_clearing
+#print axioms AccountingCore.closing_carry_excludes_temporary

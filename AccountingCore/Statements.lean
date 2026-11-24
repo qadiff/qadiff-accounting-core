@@ -1,4 +1,4 @@
-import AccountingCore.Validation
+import AccountingCore.Proofs
 
 namespace AccountingCore
 
@@ -139,18 +139,18 @@ def presentStatements (unit : String) (rows : List ClassifiedRow) (flows : CashT
                   operating := flows.operating, investing := flows.investing,
                   financing := flows.financing, netChange := flows.netChange, closingCash := cash } }
 
-private def classify (rows : List Row) (accounts : List AccountClassification) :
-    Except String (Std.HashMap String AccountKind × Std.HashMap String (List ClassifiedRow)) := do
-  let mut kinds : Std.HashMap String AccountKind := {}
-  for account in accounts do
-    if kinds.contains account.account then
-      throw s!"DUPLICATE_ACCOUNT_CLASSIFICATION:{account.account}"
-    kinds := kinds.insert account.account account.kind
-  let mut grouped : Std.HashMap String (List ClassifiedRow) := {}
-  for row in rows do
-    let some kind := kinds[row.key.account]? | throw s!"MISSING_ACCOUNT_CLASSIFICATION:{row.key.account}"
-    grouped := grouped.insert row.key.unit (⟨row, kind⟩ :: grouped.getD row.key.unit [])
-  return (kinds, grouped)
+private def accountKinds (accounts : List AccountClassification) :
+    Except String (Std.HashMap String AccountKind) :=
+  accounts.foldlM (init := {}) fun kinds account =>
+    if kinds.contains account.account then throw s!"DUPLICATE_ACCOUNT_CLASSIFICATION:{account.account}"
+    else pure (kinds.insert account.account account.kind)
+
+/-- Attach each row's classification after checking that every row's account has one. -/
+private def classifyRows (kinds : Std.HashMap String AccountKind) (rows : List Row) :
+    Except String (List ClassifiedRow) :=
+  match rows.find? (!kinds.contains ·.key.account) with
+  | some row => throw s!"MISSING_ACCOUNT_CLASSIFICATION:{row.key.account}"
+  | none => pure (rows.map fun row => ⟨row, kinds.getD row.key.account .asset⟩)
 
 private def validateCashParts (posting : Posting) (parts : List CashPart) (location : String) :
     Except String Unit := do
@@ -195,26 +195,22 @@ private def collectCashTotals (entries : List Entry) (kinds : Std.HashMap String
     throw "UNKNOWN_CASH_POSTING: allocation does not identify an existing entry and posting index"
   return totals
 
-/-- Project statements from the trial-balance rows of the supplied ledger. -/
+/-- One unit's statements from the classified rows of that unit. -/
+def unitStatements (rows : List ClassifiedRow) (flows : Std.HashMap String CashTotals) (u : UnitDef) :
+    UnitStatements :=
+  presentStatements u.id (rows.filter (·.row.key.unit == u.id)) (flows.getD u.id {})
+
+/-- Project statements from `rows`, which must be the `specifiedRows` of a validated `input`.
+`statementsFromRows_balanced` proves that every balance sheet then balances. -/
 def statementsFromRows (input : Input) (rows : List Row) (reporting : Reporting) :
     Except String StatementResult := do
-  let (kinds, rowsByUnit) ← classify rows reporting.accounts
-  let flowsByUnit ← collectCashTotals input.entries kinds reporting.cashAllocations
-  let statements ← input.units.mapM fun u => do
-    let report := presentStatements u.id (rowsByUnit.getD u.id []).reverse (flowsByUnit.getD u.id {})
-    let bs := report.balanceSheet
-    let cf := report.cashFlow
-    unless bs.assets.total == bs.liabilities.total + bs.totalEquity do
-      throw s!"BALANCE_SHEET_UNBALANCED:{u.id}"
-    unless cf.openingCash + cf.netChange == bs.cashAndEquivalents do
-      throw s!"CASH_FLOW_UNRECONCILED:{u.id}"
-    pure report
-  pure { statements }
-
-/-- Project statements when a caller already has the trial-balance result. -/
-def statementsFromLedger (input : Input) (ledger : Result) (reporting : Reporting) :
-    Except String StatementResult :=
-  statementsFromRows input ledger.rows reporting
+  let kinds ← accountKinds reporting.accounts
+  let classified ← classifyRows kinds rows
+  let flows ← collectCashTotals input.entries kinds reporting.cashAllocations
+  let statements := input.units.map (unitStatements classified flows)
+  match statements.find? fun s => s.cashFlow.openingCash + s.cashFlow.netChange != s.balanceSheet.cashAndEquivalents with
+  | some s => throw s!"CASH_FLOW_UNRECONCILED:{s.unit}"
+  | none => pure { statements }
 
 def calculateStatements (input : Input) (reporting : Reporting) : Except String StatementResult := do
   validateLedger input
@@ -302,5 +298,45 @@ theorem statement_cash_flow_reconciles (unit : String) (rows : List ClassifiedRo
   rw [cash_movement_eq_closing_sub_opening] at h
   simp [presentStatements, CashTotals.netChange] at h ⊢
   omega
+
+private theorem classifyRows_ok {kinds : Std.HashMap String AccountKind} {rows : List Row}
+    {classified : List ClassifiedRow} (h : classifyRows kinds rows = .ok classified) :
+    classified.map (·.row) = rows := by
+  unfold classifyRows at h
+  split at h <;> cases h
+  simp [Function.comp_def]
+
+/-- Every balance sheet projected from a validated ledger balances: assets equal liabilities plus
+total equity in each declared unit, for any account classification and cash allocation. -/
+theorem statementsFromRows_balanced {i : Input} {r : Reporting} {s : StatementResult}
+    (valid : validateLedger i = .ok ()) (h : statementsFromRows i (specifiedRows i) r = .ok s) :
+    ∀ st ∈ s.statements,
+      st.balanceSheet.assets.total = st.balanceSheet.liabilities.total + st.balanceSheet.totalEquity := by
+  simp only [statementsFromRows, bind, Except.bind] at h
+  split at h; · cases h
+  split at h; · cases h
+  rename_i classified rows_ok
+  split at h; · cases h
+  split at h <;> cases h
+  intro st hst
+  obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hst
+  have residual := statement_balance_sheet_residual u.id
+    (classified.filter (·.row.key.unit == u.id)) (Std.HashMap.getD ‹_› u.id {})
+  have rows : (classified.filter (·.row.key.unit == u.id)).map (·.row.closing) =
+      ((specifiedRows i).filter (·.key.unit == u.id)).map (·.closing) := by
+    rw [← classifyRows_ok rows_ok, List.filter_map, List.map_map]; rfl
+  have zero := (validated_trial_balance valid hu).1
+  simp only [unitStatements] at residual ⊢
+  rw [rows, zero] at residual
+  omega
+
+theorem calculateStatements_balanced {i : Input} {r : Reporting} {s : StatementResult}
+    (h : calculateStatements i r = .ok s) :
+    ∀ st ∈ s.statements,
+      st.balanceSheet.assets.total = st.balanceSheet.liabilities.total + st.balanceSheet.totalEquity := by
+  simp only [calculateStatements, bind, Except.bind] at h
+  split at h
+  · cases h
+  · exact statementsFromRows_balanced ‹_› h
 
 end AccountingCore

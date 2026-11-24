@@ -37,7 +37,7 @@ private def sampleReporting : Reporting :=
   | _ => false
 
 #guard (calculateStatements sample sampleReporting).toOption ==
-  (statementsFromLedger sample sampleResult sampleReporting).toOption
+  (statementsFromRows sample (specifiedRows sample) sampleReporting).toOption
 
 #guard match calculateStatements { sample with entries := [⟨"sale-1", [⟨cash, 30⟩]⟩] } sampleReporting with
   | .error message => message == "UNBALANCED_ENTRY:sale-1:JPY"

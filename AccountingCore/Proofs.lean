@@ -1,4 +1,4 @@
-import AccountingCore.Model
+import AccountingCore.Validation
 
 namespace AccountingCore
 
@@ -115,5 +115,113 @@ theorem checker_sound (i : Input) (r : Result) (h : checkResult i r = true) :
 theorem checker_complete (i : Input) (r : Result) (h : ResultCorrect i r) :
     checkResult i r = true := by
   exact decide_eq_true h
+
+/-! ## Row coverage and trial balance -/
+
+private theorem nodup_eraseDups {α} [BEq α] [LawfulBEq α] : ∀ l : List α, l.eraseDups.Nodup
+  | [] => List.nodup_nil
+  | a :: as => by
+    rw [List.eraseDups_cons, List.nodup_cons]
+    exact ⟨by simp, nodup_eraseDups _⟩
+termination_by l => l.length
+decreasing_by exact Nat.lt_succ_of_le (List.length_filter_le _ as)
+
+/-- No account and unit appears twice in the trial balance. -/
+theorem keys_nodup (i : Input) : (keys i).Nodup := nodup_eraseDups _
+
+/-- A key has a trial-balance row exactly when the opening or journal posts to it. -/
+theorem mem_keys {i : Input} {k : Key} : k ∈ keys i ↔ ∃ p ∈ i.opening ++ movements i, p.key = k := by
+  simp only [keys, postingKeys, List.mem_eraseDups, List.mem_map]
+
+theorem specifiedRows_eq (i : Input) : specifiedRows i = (keys i).map (rowFor i) := rfl
+
+@[simp] theorem rowFor_key (i : Input) (k : Key) : (rowFor i k).key = k := rfl
+
+private theorem sum_map_add {α} (l : List α) (f g : α → Int) :
+    (l.map fun x => f x + g x).sum = (l.map f).sum + (l.map g).sum := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih => simp only [List.map_cons, List.sum_cons, ih]; omega
+
+private theorem sum_single {ks : List Key} (nodup : ks.Nodup) (x : Key) (a : Int) :
+    (ks.map fun k => if x = k then a else 0).sum = if x ∈ ks then a else 0 := by
+  induction ks with
+  | nil => rfl
+  | cons k ks ih =>
+    rw [List.nodup_cons] at nodup
+    simp only [List.map_cons, List.sum_cons, ih nodup.2, List.mem_cons]
+    by_cases hx : x = k
+    · subst hx; simp [nodup.1]
+    · simp [hx]
+
+/-- Per-key balances over duplicate-free keys covering every posting add up to the posting total. -/
+theorem sum_net_keys (ps : List Posting) {ks : List Key} (nodup : ks.Nodup)
+    (covers : ∀ p ∈ ps, p.key ∈ ks) (select : Key → Bool) :
+    ((ks.filter select).map (net ps)).sum = ((ps.filter (select ·.key)).map (·.amount)).sum := by
+  induction ps with
+  | nil => simp only [List.filter_nil, List.map_nil, List.sum_nil]; induction ks.filter select <;> simp_all [net]
+  | cons p ps ih =>
+    have rest := ih fun q hq => covers q (List.mem_cons_of_mem _ hq)
+    have single := sum_single (List.Pairwise.filter select nodup) p.key p.amount
+    simp only [net]
+    rw [sum_map_add, single, rest]
+    by_cases hs : select p.key <;> simp [hs, covers p (List.mem_cons_self ..)]
+
+theorem unitTotal_eq_sum (ps : List Posting) (u : String) :
+    unitTotal ps u = ((ps.filter (·.key.unit == u)).map (·.amount)).sum := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih => by_cases h : p.key.unit = u <;> simp [unitTotal, h, ih]
+
+/-- The rows of one unit, as rows of that unit's keys. -/
+private theorem unit_rows (i : Input) (u : String) :
+    (specifiedRows i).filter (·.key.unit == u) = ((keys i).filter (·.unit == u)).map (rowFor i) := by
+  rw [specifiedRows_eq, List.filter_map]; rfl
+
+private theorem sum_rows_unit (i : Input) (u : String) (field : Row → Int) (ps : List Posting)
+    (row_field : ∀ k, field (rowFor i k) = net ps k) (covers : ∀ p ∈ ps, p.key ∈ keys i) :
+    (((specifiedRows i).filter (·.key.unit == u)).map field).sum = unitTotal ps u := by
+  rw [unit_rows, List.map_map, unitTotal_eq_sum]
+  simp only [Function.comp_def, row_field]
+  exact sum_net_keys ps (keys_nodup i) covers (·.unit == u)
+
+/-- Each unit's opening column adds up to its opening total. -/
+theorem trial_balance_opening (i : Input) (u : String) :
+    (((specifiedRows i).filter (·.key.unit == u)).map (·.opening)).sum = unitTotal i.opening u :=
+  sum_rows_unit i u _ _ (fun _ => rfl) fun p hp => mem_keys.mpr ⟨p, List.mem_append_left _ hp, rfl⟩
+
+/-- Each unit's closing column adds up to its total of opening and journal postings. -/
+theorem trial_balance_closing (i : Input) (u : String) :
+    (((specifiedRows i).filter (·.key.unit == u)).map (·.closing)).sum =
+      unitTotal (i.opening ++ movements i) u :=
+  sum_rows_unit i u _ _ (fun k => by rw [row_closing_eq_opening_add_net, net_append])
+    fun p hp => mem_keys.mpr ⟨p, hp, rfl⟩
+
+private theorem sum_row_equation (i : Input) (ks : List Key) :
+    ((ks.map (rowFor i)).map (·.closing)).sum = ((ks.map (rowFor i)).map (·.opening)).sum +
+      ((ks.map (rowFor i)).map (·.debit)).sum - ((ks.map (rowFor i)).map (·.credit)).sum := by
+  induction ks with
+  | nil => rfl
+  | cons k ks ih => simp only [List.map_cons, List.sum_cons, ih, row_closing_equation]; omega
+
+/-- In a balanced ledger every unit's closing balances cancel and its debits equal its credits. -/
+theorem trial_balance (i : Input) (u : String) (ho : unitTotal i.opening u = 0)
+    (he : ∀ e ∈ i.entries, unitTotal e.postings u = 0) :
+    let rows := (specifiedRows i).filter (·.key.unit == u)
+    (rows.map (·.closing)).sum = 0 ∧ (rows.map (·.debit)).sum = (rows.map (·.credit)).sum := by
+  have closing := trial_balance_closing i u
+  have opening := trial_balance_opening i u
+  rw [opening_plus_journal_balance i u ho he] at closing
+  rw [ho] at opening
+  have equation := sum_row_equation i ((keys i).filter (·.unit == u))
+  rw [← unit_rows] at equation
+  exact ⟨closing, by omega⟩
+
+/-- `validateLedger` admits only ledgers whose declared units satisfy `trial_balance`. -/
+theorem validated_trial_balance {i : Input} (h : validateLedger i = .ok ()) {u : UnitDef} (hu : u ∈ i.units) :
+    let rows := (specifiedRows i).filter (·.key.unit == u.id)
+    (rows.map (·.closing)).sum = 0 ∧ (rows.map (·.debit)).sum = (rows.map (·.credit)).sum :=
+  let balanced := validateLedger_balanced h u hu
+  trial_balance i u.id balanced.1 balanced.2
 
 end AccountingCore

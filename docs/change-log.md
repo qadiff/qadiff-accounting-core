@@ -1,5 +1,11 @@
 # Change log
 
+## Trial balance and closing proofs — 2026-11-25
+
+- Prove that each key has exactly one trial-balance row and that a validated ledger's units have zero closing totals and equal debit and credit turnover.
+- Prove that every balance sheet from a validated ledger balances, and remove the unreachable executable balance check. Remove `statementsFromLedger`, which accepted unchecked rows.
+- Prove that a close leaves zero balances on the selected accounts, moves their totals to the clearing account and carries none of them forward.
+
 ## Closing transfers — 2026-11-23
 
 - Add `calculateClosing` and `checkClosing` with caller-defined source and clearing accounts.
