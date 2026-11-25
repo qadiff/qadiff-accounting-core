@@ -1,5 +1,12 @@
 # Scope and decisions
 
+## 2026-11-25 Proved register reconciliation
+
+- Prove the agreement between a register and its proposed ledger instead of only testing it. The proof relies on the existing account checks: the control accounts differ from each other and from every offset, opening offset, gain and loss account.
+- Update a document, an item's layers or an asset at its first match. The duplicate checks make that match unique, so results are unchanged (argued from the checks and confirmed by replay, not proved), and the proofs need no uniqueness invariant.
+- State the reconciliation theorem for `calculateRegister`, which validates the request, runs the events and reads the ledger balances, so the guarantee covers the values that the response encodes.
+- Keep `ledgerDifference` and `ledgerMatches` in the result. They are now guaranteed. The external fields remain the comparison with the caller's own ledger.
+
 ## 2026-11-25 Proved cash flow reconciliation
 
 - Prove the reconciliation from the allocation checks instead of checking it at run time. The checks already require each cash posting's parts to sum to its amount and transfer parts to cancel within each entry and unit; the proof shows that these imply the reconciliation for every unit, independently of the account classification and of whether the ledger balances.

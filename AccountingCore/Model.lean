@@ -48,6 +48,17 @@ theorem bind_ok {ε α β} {x : Except ε β} {k : β → Except ε α} {a : α}
   | error => cases h
   | ok b => exact ⟨b, rfl, h⟩
 
+/-- A property that every successful step preserves holds after a successful fold. -/
+theorem foldlM_invariant {ε σ α} {step : σ → α → Except ε σ} (P : σ → Prop) :
+    ∀ {xs : List α} {init result : σ}, (∀ s x s', x ∈ xs → P s → step s x = .ok s' → P s') →
+      P init → xs.foldlM step init = .ok result → P result
+  | [], _, _, _, start, h => by cases h; exact start
+  | x :: xs, init, _, preserve, start, h => by
+    rw [List.foldlM_cons] at h
+    obtain ⟨s, first, h⟩ := bind_ok h
+    exact foldlM_invariant P (fun s y s' hy => preserve s y s' (List.mem_cons_of_mem _ hy))
+      (preserve init x s (List.mem_cons_self ..) start first) h
+
 def net : List Posting → Key → Int
   | [], _ => 0
   | p :: ps, k => (if p.key = k then p.amount else 0) + net ps k
@@ -94,6 +105,10 @@ def rowFor (i : Input) (k : Key) : Row :=
 def specifiedRows (i : Input) : List Row :=
   let journal := movements i
   (postingKeys (i.opening ++ journal)).map (rowFrom i.opening journal)
+
+/-- The closing balance at `key` in `rows`, or zero if the key has no row. -/
+def closingBalance (rows : List Row) (key : Key) : Int :=
+  ((rows.find? (·.key == key)).map (·.closing)).getD 0
 
 def carryFromRows (rows : List Row) : List Posting :=
   rows.filterMap fun r =>

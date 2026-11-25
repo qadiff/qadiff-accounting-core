@@ -72,6 +72,14 @@ import AccountingCore.Protocol
 #print axioms AccountingCore.receiveStock_amount
 #print axioms AccountingCore.issueStock_conserves
 #print axioms AccountingCore.disposalSplit_bounds
+#print axioms AccountingCore.receiveStock_live
+#print axioms AccountingCore.issueStock_live
+#print axioms AccountingCore.runDocuments_reconciles
+#print axioms AccountingCore.runStock_reconciles
+#print axioms AccountingCore.runAssets_reconciles
+#print axioms AccountingCore.runAssets_within
+#print axioms AccountingCore.closingBalance_specifiedRows
+#print axioms AccountingCore.Protocol.calculateRegister_reconciles
 #print axioms AccountingCore.evaluate_postfix
 #print axioms AccountingCore.sides_spec
 #print axioms AccountingCore.entryTotals_balance

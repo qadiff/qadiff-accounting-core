@@ -133,10 +133,36 @@ theorem keys_nodup (i : Input) : (keys i).Nodup := nodup_eraseDups _
 theorem mem_keys {i : Input} {k : Key} : k ∈ keys i ↔ ∃ p ∈ i.opening ++ movements i, p.key = k := by
   simp only [keys, postingKeys, List.mem_eraseDups, List.mem_map]
 
+/-- A key that no posting uses has a zero balance. -/
+private theorem net_eq_zero {ps : List Posting} {k : Key} (unused : ∀ p ∈ ps, p.key ≠ k) : net ps k = 0 := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    simp only [net, unused p (List.mem_cons_self ..), ite_false, Int.zero_add]
+    exact ih fun q hq => unused q (List.mem_cons_of_mem _ hq)
+
 /-- The trial balance is `rowFor` at each key. -/
 theorem specifiedRows_eq (i : Input) : specifiedRows i = (keys i).map (rowFor i) := rfl
 
 @[simp] theorem rowFor_key (i : Input) (k : Key) : (rowFor i k).key = k := rfl
+
+/-- Reading a closing balance from the trial balance gives the reference row's closing balance, which is
+zero for a key without postings. -/
+theorem closingBalance_specifiedRows (i : Input) (k : Key) :
+    closingBalance (specifiedRows i) k = (rowFor i k).closing := by
+  unfold closingBalance
+  rw [specifiedRows_eq, List.find?_map]
+  simp only [Function.comp_def, rowFor_key]
+  cases found : (keys i).find? (· == k) with
+  | some k' =>
+    have : k' = k := by simpa using List.find?_some found
+    subst this; rfl
+  | none =>
+    have absent : k ∉ keys i := fun hk => by simpa using List.find?_eq_none.mp found k hk
+    have unused : ∀ p ∈ i.opening ++ movements i, p.key ≠ k := fun p hp same => absent (mem_keys.mpr ⟨p, hp, same⟩)
+    rw [row_closing_eq_opening_add_net, net_eq_zero fun p hp => unused p (List.mem_append_left _ hp),
+      net_eq_zero fun p hp => unused p (List.mem_append_right _ hp)]
+    rfl
 
 /-- No two trial-balance rows share an account and unit. -/
 theorem rows_keys_nodup (i : Input) : ((specifiedRows i).map (·.key)).Nodup := by

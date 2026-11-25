@@ -1,5 +1,11 @@
 # Change log
 
+## Proved register reconciliation — 2026-11-25
+
+- Prove that each register reconciles with the ledger Core proposes for it. The control account's balance equals the open documents' signed total, the remaining layers' value, or the assets' gross cost and accumulated depreciation, so `ledgerMatches` is always true.
+- Prove over whole event sequences that every inventory lot keeps tracking its consumption and that every asset's accumulated depreciation stays between zero and its cost less residual.
+- Run each register as a fold over one step per event, and check the rules across events and accounts after parsing. The duplicate checks make every updated record unique, so results, error codes and their order are unchanged; a byte-identical replay of the register and protocol suites (451 requests) confirmed this.
+
 ## Proved cash flow reconciliation — 2026-11-25
 
 - Prove that every cash flow summary that `calculateStatements`, `calculateWorksheet` and expression ledgers return, and that `checkStatements` uses as its reference, reconciles: opening cash plus the activity net change equals closing cash. Remove the `CASH_FLOW_UNRECONCILED` runtime check, which the proof shows cannot fail.

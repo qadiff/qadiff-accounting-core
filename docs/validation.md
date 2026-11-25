@@ -2,6 +2,12 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-25 · Proved register reconciliation
+
+- `lake build`, `lake exe core-tests`, the standard-axiom audit for 87 public theorems and `lake env leanchecker --fresh` for `AccountingCore` and `AccountingCore.Protocol` passed. The eight new theorems cover each register's ledger reconciliation, the reconciliation values of `calculateRegister`, live inventory lots and the depreciation bound over event sequences, and reading a closing balance from the trial balance.
+- All Python suites and the schema check passed. Replaying the register and protocol suites (451 requests) against the previous binary gave byte-identical responses.
+- Registers of 1000 events (FIFO and moving-average inventory, receivables and fixed assets) took 0.02 to 0.04 s each and returned the same responses as before.
+
 ## 2026-11-25 · Proved cash flow reconciliation
 
 - `lake build`, `lake exe core-tests`, the standard-axiom audit for 79 public theorems and `lake env leanchecker --fresh` for `AccountingCore` and `AccountingCore.Protocol` passed. The three new theorems state the reconciliation for `statementsFromRows`, `calculateStatements` and the rows that the protocol supplies.
