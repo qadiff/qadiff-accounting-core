@@ -1,5 +1,9 @@
 # Change log
 
+## Posting columns — 2026-11-25
+
+- `calculateEntryTotals` also returns each posting as debit and credit columns (`lines`), so applications show signed amounts, such as closing entries and the next opening, in columns without splitting the sign themselves.
+
 ## One-pass ledger computations — 2026-11-25
 
 - Compute the trial balance, the worksheet columns and the account ledgers in one pass with hash tables (formerly proposal P03), and prove each equal to its reference definition. Every existing theorem therefore describes the computed results. Duplicate checks use a one-pass `distinct`, proved equal to the earlier `eraseDups` test (`distinct_eq`). The result checker counts each list's elements in one pass (`isPerm_iff`), and closing looks up the selected accounts in a hash set.

@@ -82,7 +82,15 @@ theorem checked_worksheet_views {i : Input} {rows : List Row} (checked : checked
   obtain ⟨-, rfl⟩ := checkedRows_ok checked
   exact worksheetViews_eq i adjusting kindOf units
 
-/-- Debit and credit totals of draft entries in each unit they use. The entries need not balance. -/
+/-- Every posting of the entries as nonnegative debit and credit columns, in entry and posting order. -/
+private def postingColumnsJson (entries : List Entry) : List Json :=
+  entries.flatMap fun entry => entry.postings.map fun p =>
+    let (debit, credit) := sides p.amount
+    Json.mkObj [("entry", toJson entry.id), ("account", toJson p.key.account), ("unit", toJson p.key.unit),
+      ("debit", amountJson debit), ("credit", amountJson credit)]
+
+/-- Debit and credit totals of draft entries in each unit they use, and each posting as debit and credit
+columns. The entries need not balance. -/
 def handleEntryTotals (j : Json) : Except String Json := do
   fields j ["protocolVersion", "operation", "units", "entries"]
   let units ← readList j "units" 100 parseUnit
@@ -92,7 +100,7 @@ def handleEntryTotals (j : Json) : Except String Json := do
   let totals := entryTotalsJson units entries
   ensure (entries.all fun e => units.all fun u => let (d, c) := entryTotals e u.id; amountFits d && amountFits c)
     "LIMIT_RESULT: entry total exceeds 1024 characters"
-  return Json.mkObj [("totals", toJson totals)]
+  return Json.mkObj [("totals", toJson totals), ("lines", toJson (postingColumnsJson entries))]
 
 private def fraction (value : Rat) (rule : RoundingRule) : Json :=
   Json.mkObj [("numerator", amountJson value.num), ("denominator", amountJson value.den),

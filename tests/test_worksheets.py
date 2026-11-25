@@ -390,14 +390,19 @@ def verify_entry_totals(core):
         {"id": "credit-only", "postings": [posting("a", "USD", -12)]},
     ]
     response = core.submit_json(entry_totals_request(units, entries))
-    assert response["ok"] is True and list(response["result"]) == ["totals"], response
+    assert response["ok"] is True and list(response["result"]) == ["lines", "totals"], response
+    # Every posting, in order, as nonnegative columns whose difference is its amount.
+    assert response["result"]["lines"] == [
+        dict(entry=e["id"], account=p["account"], unit=p["unit"], debit=str(max(int(p["amount"]), 0)),
+             credit=str(max(-int(p["amount"]), 0)))
+        for e in entries for p in e["postings"]], response
     expected = model_entry_totals(units, entries)
     compare_entry_totals(response["result"]["totals"], expected, "entry-totals")
     assert expected[("draft", "JPY")] == dict(entry="draft", unit="JPY", debit="100", credit="40", balanced=False)
     assert expected[("zero", "JPY")]["balanced"] is True and ("zero", "USD") not in expected
     assert expected[("two-units", "JPY")]["balanced"] and not expected[("two-units", "USD")]["balanced"]
     response = core.submit_json(entry_totals_request(units, []))
-    assert response["ok"] is True and response["result"] == {"totals": []}, response
+    assert response["ok"] is True and response["result"] == {"lines": [], "totals": []}, response
     # Totals of a validated ledger agree with the worksheet's entryTotals and are all balanced.
     data, reporting, _ = two_unit_fixture()
     direct = core.submit_json(entry_totals_request(data["units"], data["entries"]))["result"]["totals"]
