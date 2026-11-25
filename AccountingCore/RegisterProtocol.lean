@@ -91,10 +91,11 @@ structure RegisterRequest where
   kind : RegisterKind
   external : List (String × Int)
 
-def RegisterKind.eventIds : RegisterKind → List String
-  | .documents _ _ es => es.map (·.id)
-  | .stock _ _ _ _ es => es.map (·.id)
-  | .assets _ _ es => es.map (·.id)
+/-- Each event's id and whether it is an opening, in request order. -/
+def RegisterKind.events : RegisterKind → List (String × Bool)
+  | .documents _ _ es => es.map fun e => (e.id, e.kind == .opening)
+  | .stock _ _ _ _ es => es.map fun e => (e.id, e.kind == .opening)
+  | .assets _ _ es => es.map fun e => (e.id, e.kind == .opening)
 
 /-- Control accounts, every account the request names, and each event's offset. -/
 def RegisterKind.accounts : RegisterKind → List String × List String × List (String × String)
@@ -151,14 +152,21 @@ private def uniqueIds (ids : List String) : Except String Unit :=
   | some id => throw s!"DUPLICATE_EVENT_ID:{id}"
   | none => pure ()
 
-/-- Rules across events and accounts: unique event ids, separate accounts, and external balances only
-for distinct control accounts. -/
+/-- Openings are the balances at the start of the period, so they come before every event of another kind. -/
+private def openingsFirst (events : List (String × Bool)) : Except String Unit :=
+  match (events.dropWhile (·.2)).find? (·.2) with
+  | some (id, _) => throw s!"OPENING_ORDER:{id}"
+  | none => pure ()
+
+/-- Rules across events and accounts: unique event ids, separate accounts, external balances only
+for distinct control accounts, and openings first. -/
 private def validateRegister (request : RegisterRequest) : Except String Unit := do
-  uniqueIds request.kind.eventIds
+  uniqueIds (request.kind.events.map (·.1))
   separateAccounts request.kind
   let external := request.external.map (·.1)
   ensure (distinct external && external.all request.kind.accounts.1.contains)
     "EXTERNAL_ACCOUNT: external balances name distinct control accounts"
+  openingsFirst request.kind.events
 
 /-! ## Results -/
 

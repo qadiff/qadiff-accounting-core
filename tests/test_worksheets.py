@@ -541,6 +541,19 @@ def verify_limits_and_profit(core):
     assert response["result"]["worksheets"][0]["profit"] == str(expected) == "105", response["result"]["worksheets"]
 
 
+def verify_running_balance_limit(core):
+    """A running balance can exceed every row and total: borrowing 1 against a credit opening of 1023 nines takes
+    the loan to -10^1023, which needs 1025 characters, so the worksheet is rejected although its rows fit."""
+    nines = "9" * 1023
+    data = {"units": [{"id": "JPY", "scale": 0}],
+            "opening": [posting("cash", "JPY", nines), posting("loan", "JPY", "-" + nines)],
+            "entries": [{"id": "borrow", "postings": [posting("cash", "JPY", 1), posting("loan", "JPY", -1)]},
+                        {"id": "repay", "postings": [posting("loan", "JPY", 1), posting("cash", "JPY", -1)]}]}
+    assert core.request("calculate", data)["ok"] is True
+    expect_rejection(core.submit_json(worksheet_request(data, reporting_for(data, {"loan": "liability"}), [])),
+                     "LIMIT_RESULT")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", default=DEFAULT_BINARY)
@@ -553,6 +566,7 @@ def main():
     verify_entry_totals(core)
     verify_cvp(core)
     verify_limits_and_profit(core)
+    verify_running_balance_limit(core)
     print(f"Worksheet tests passed with {core.calls} Core calls.")
 
 

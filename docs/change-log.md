@@ -1,5 +1,12 @@
 # Change log
 
+## Amount limit on every response and register openings first — 2026-11-26
+
+- Check every string of a successful response against the 1024-character amount limit before answering, and return `LIMIT_RESULT` instead. An account ledger's running balance and a closing transfer could need 1025 characters while every row fitted, so `calculateWorksheet` and `calculateClosing` returned amounts that Core refuses as input, and `checkClosing` could not check `calculateClosing`'s own result. The worksheet's and entry totals' own output checks are removed; only their `LIMIT_RESULT` messages change.
+- Closing checks its transfers after the expanded ledger, so `checkClosing` rejects such a snapshot with `LIMIT_RESULT` before reading the candidate, as `calculateClosing` does. Other error orders are unchanged.
+- `calculateExpressions` checks the statements of its ledger against the limit, as `calculateStatements` does and §12 states. It had evaluated expressions over statement totals of 1025 characters.
+- `calculateRegister` rejects an opening that follows an event of another kind with `OPENING_ORDER:<id>`, for every register type, before any event runs. FIFO and moving average had costed a later opening as newer stock, and the reconciliation still matched.
+
 ## Posting columns — 2026-11-25
 
 - `calculateEntryTotals` also returns each posting as debit and credit columns (`lines`), so applications show signed amounts, such as closing entries and the next opening, in columns without splitting the sign themselves.

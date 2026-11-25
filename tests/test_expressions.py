@@ -175,6 +175,20 @@ def verify_error_ids(core):
         assert response["error"].split(":")[1] == "bad", response
 
 
+def verify_ledger_limit(core):
+    """The statements behind an expression ledger pass the amount limit, as in calculateStatements, although the
+    response shows only expression values: two assets of 9 * 10^1023 total 1025 characters while every row fits."""
+    posting = lambda account, amount: dict(account=account, unit="JPY", amount=amount)
+    postings = [posting(f"a{i}", "9" + "0" * 1023) for i in range(2)] + \
+        [posting(f"l{i}", "-9" + "0" * 1022) for i in range(20)]
+    data = dict(units=[dict(id="JPY", scale=0)], opening=[], entries=[dict(id="e", postings=postings)])
+    reporting = dict(accounts=[dict(account=p["account"], kind="asset" if p["account"][0] == "a" else "liability")
+                               for p in postings], cashAllocations=[])
+    assert core.request("calculate", data)["ok"] is True
+    ledger = dict(input=data, reporting=reporting, unit="JPY")
+    expect_rejection(core.submit_json(request([dict(id="one", tokens=["1"])], ledger)), "LIMIT_RESULT")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", default=DEFAULT_BINARY)
@@ -184,6 +198,7 @@ def main():
     verify_rejections(core)
     verify_literal_limits(core)
     verify_error_ids(core)
+    verify_ledger_limit(core)
     print(f"Expression tests passed with {core.calls} Core calls.")
 
 

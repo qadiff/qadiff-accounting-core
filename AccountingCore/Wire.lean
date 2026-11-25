@@ -140,4 +140,12 @@ def amountJson (n : Int) : Json := toJson (toString n)
 
 def amountFits (n : Int) : Bool := (toString n).length ≤ maxAmountLength
 
+/-- Whether every string in `j` has at most `maxAmountLength` characters. Every amount is a JSON string, so this
+bounds each amount of a response; identifiers and the other strings of a successful response are far shorter. -/
+partial def stringsFit : Json → Bool
+  | .str s => s.length ≤ maxAmountLength
+  | .arr items => items.all stringsFit
+  | .obj members => members.all fun _ value => stringsFit value
+  | _ => true
+
 end AccountingCore.Protocol

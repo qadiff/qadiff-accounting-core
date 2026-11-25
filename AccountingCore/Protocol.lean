@@ -67,7 +67,11 @@ def closeLedger (input : Input) (rule : ClosingRule) : Except String (List Entry
   ensure (!input.entries.any (·.id == rule.entryId)) "DUPLICATE_ENTRY_ID"
   let entries := closingEntries (← checkedRows input) rule
   ensure (input.entries.length + entries.length ≤ maxEntries) "LIMIT: at most 1000 entries after closing"
-  return (entries, ← checkedRows { input with entries := input.entries ++ entries })
+  let closed ← checkedRows { input with entries := input.entries ++ entries }
+  -- A transfer negates a balance, so a positive balance of 1024 digits needs 1025 characters.
+  ensure (entries.all fun e => e.postings.all fun p => amountFits p.amount)
+    "LIMIT_RESULT: closing transfer exceeds 1024 characters"
+  return (entries, closed)
 
 private def handleClosing (j : Json) (shouldCheck : Bool) : Except String Json := do
   fields j (["protocolVersion", "operation", "input", "closing"] ++ if shouldCheck then ["result"] else [])
@@ -166,6 +170,7 @@ theorem closeLedger_ok {input : Input} {rule : ClosingRule} {entries : List Entr
   obtain ⟨-, rfl⟩ := checkedRows_ok checked
   obtain ⟨-, h⟩ := ensure_bind_ok h
   obtain ⟨_, expanded, h⟩ := bind_ok h
+  obtain ⟨-, h⟩ := ensure_bind_ok h
   cases h
   exact ⟨by simpa [List.contains_iff_mem] using separate, rfl, (checkedRows_ok expanded).2⟩
 
@@ -186,8 +191,10 @@ def response (text : String) : Json :=
   let requestBytes := text.utf8ByteSize
   let result := do
     ensure (requestBytes ≤ maxCheckRequestBytes) requestLimitError
-    let request ← parseJson text
-    handle request requestBytes
+    let answer ← handle (← parseJson text) requestBytes
+    -- One check for every operation, so no amount in a successful response exceeds the §1 limit.
+    ensure (stringsFit answer) "LIMIT_RESULT: result amount exceeds 1024 characters"
+    pure answer
   match result with
   | .ok value => value
   | .error error => errorResponse error

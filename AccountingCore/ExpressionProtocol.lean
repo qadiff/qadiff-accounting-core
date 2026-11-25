@@ -42,13 +42,15 @@ private def parseExpression (j : Json) : Except String ExpressionRequest := do
   return { id, tokens := ← (readList j "tokens" maxExpressionTokens token).mapError (located id),
            rounding := ← (optionalField j "rounding" parseRounding).mapError (located id) }
 
-/-- Values named by the trial balance and statements of one unit of a validated ledger. -/
+/-- Values named by the trial balance and statements of one unit of a validated ledger. The statements pass the
+amount limit, as in `calculateStatements`, although the response shows only the expression values. -/
 private def ledgerLookup (j : Json) : Except String (String → Option Rat) := do
   fields j ["input", "reporting", "unit"]
   let input ← readField j "input" parseInput
   let unit ← readField j "unit" identifier
   let rows ← checkedRows input
   let result ← statementsFromRows input rows (← readField j "reporting" parseReporting)
+  ensureStatementAmounts result
   let some statement := result.statements.find? (·.unit == unit)
     | throw "EXPRESSION_UNIT: the unit is not declared in the ledger"
   return (ledgerValues (rows.filter (·.key.unit == unit)) statement).get?

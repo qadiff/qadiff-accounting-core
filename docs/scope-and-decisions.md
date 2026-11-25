@@ -1,5 +1,10 @@
 # Scope and decisions
 
+## 2026-11-26 Amount limit on every response and register openings first
+
+- Check the amount limit once, on the response, instead of listing each operation's amounts by hand. The hand lists missed the running balances and the closing transfers. Every amount is a JSON string, so checking every string checks every amount, and identifiers and the other strings of a successful response are far shorter than the limit. A reference amount that the response does not show keeps its own check: the references of the check operations, which `checkClosing` gains for its transfers, and the statements behind an expression ledger.
+- Reject an opening that follows an event of another kind in Core rather than only documenting the order. Openings are the balances at the start of the period, so a later one contradicts the request, and Core cannot detect the wrong cost afterwards: the reconciliation compares the ledger with the same events. The rule applies to every register type, as the Web's own check does. It runs before the events, so it is reported before an error in an earlier event.
+
 ## 2026-11-25 One-pass ledger computations
 
 - Keep the list definitions (`specifiedRows`, `worksheetRowOf`, `ledgerLines`) as the reference meaning that the theorems and the checker use, and run one-pass versions proved equal to them. The proof replaces the earlier plan to compare an optimized implementation only by tests.

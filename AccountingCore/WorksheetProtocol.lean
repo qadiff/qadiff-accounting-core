@@ -16,27 +16,23 @@ private def columnsJson (trial adjustment income position : Int × Int) : List (
 
 private def total (pairs : List (Int × Int)) : Int × Int := ((pairs.map (·.1)).sum, (pairs.map (·.2)).sum)
 
-/-- One unit's worksheet with its profit line, column totals and trial-balance totals, and every
-amount it shows. -/
-private def unitWorksheet (sheet : List WorksheetRow) (unitRows : List Row) (statement : UnitStatements) :
-    Json × List Int :=
+/-- One unit's worksheet with its profit line, column totals and trial-balance totals. -/
+private def unitWorksheet (sheet : List WorksheetRow) (unitRows : List Row) (statement : UnitStatements) : Json :=
   let profit := worksheetProfit sheet
   let line := (sides profit, sides (-profit))
-  let columns := [total (sheet.map (·.trial)), total (sheet.map (·.adjustment)),
-    total (line.1 :: sheet.map (·.income)), total (line.2 :: sheet.map (·.position))]
   let trial := [(unitRows.map (·.opening)).sum, (unitRows.map (·.debit)).sum, (unitRows.map (·.credit)).sum,
     (unitRows.map (·.closing)).sum]
-  let liabilitiesAndEquity := statement.balanceSheet.liabilities.total + statement.balanceSheet.totalEquity
-  (Json.mkObj [("unit", toJson statement.unit),
+  Json.mkObj [("unit", toJson statement.unit),
     ("rows", toJson (sheet.map fun r =>
       Json.mkObj (("account", toJson r.key.account) :: columnsJson r.trial r.adjustment r.income r.position))),
     ("profit", amountJson profit),
     ("profitLine", Json.mkObj (pairJson "incomeDebit" "incomeCredit" line.1 ++
       pairJson "positionDebit" "positionCredit" line.2)),
-    ("totals", Json.mkObj (columnsJson columns[0]! columns[1]! columns[2]! columns[3]!)),
+    ("totals", Json.mkObj (columnsJson (total (sheet.map (·.trial))) (total (sheet.map (·.adjustment)))
+      (total (line.1 :: sheet.map (·.income))) (total (line.2 :: sheet.map (·.position))))),
     ("trialBalance", Json.mkObj (List.zip ["opening", "debit", "credit", "closing"] (trial.map amountJson))),
-    ("liabilitiesAndEquity", amountJson liabilitiesAndEquity)],
-   profit :: liabilitiesAndEquity :: trial ++ columns.flatMap fun (debit, credit) => [debit, credit])
+    ("liabilitiesAndEquity",
+      amountJson (statement.balanceSheet.liabilities.total + statement.balanceSheet.totalEquity))]
 
 private def entryTotalsJson (units : List UnitDef) (entries : List Entry) : List Json :=
   entries.flatMap fun entry => (units.filter fun u => entry.postings.any (·.key.unit == u.id)).map fun u =>
@@ -59,7 +55,6 @@ def handleWorksheet (j : Json) : Except String Json := do
     "ADJUSTING_ENTRIES: ids must be distinct entries of the input"
   let rows ← checkedRows input
   let statements ← statementsFromRows input rows reporting
-  ensureStatementAmounts statements
   let kinds := Std.HashMap.ofList (reporting.accounts.map fun a => (a.account, a.kind))
   let (worksheets, accountLines) := worksheetViews input rows adjustingIds.contains (kinds.getD · .asset)
     (statements.statements.map (·.unit))
@@ -70,9 +65,8 @@ def handleWorksheet (j : Json) : Except String Json := do
       ("lines", toJson (lines.map fun (l : LedgerLine) => Json.mkObj [("entry", toJson l.entry), ("debit", amountJson l.debit),
         ("credit", amountJson l.credit), ("balance", amountJson l.balance)])),
       ("closing", amountJson (ledgerEnd row.opening lines))]
-  ensure ((sheets.flatMap (·.2)).all amountFits) "LIMIT_RESULT: worksheet amount exceeds 1024 characters"
   return Json.mkObj [("statements", (statementResultJson statements).getObjValD "statements"),
-    ("ledger", resultJson (resultFromRows rows)), ("worksheets", toJson (sheets.map (·.1))),
+    ("ledger", resultJson (resultFromRows rows)), ("worksheets", toJson sheets),
     ("accountLedgers", toJson ledgers), ("entryTotals", toJson (entryTotalsJson input.units input.entries))]
 
 /-- The lists `calculateWorksheet` builds its worksheets and account ledgers from are the reference views of
@@ -100,10 +94,7 @@ def handleEntryTotals (j : Json) : Except String Json := do
   let entries ← readList j "entries" maxEntries parseEntry
   -- The ledger's shape rules apply; only the balance requirement is dropped.
   validateShape { units, opening := [], entries }
-  let totals := entryTotalsJson units entries
-  ensure (entries.all fun e => units.all fun u => let (d, c) := entryTotals e u.id; amountFits d && amountFits c)
-    "LIMIT_RESULT: entry total exceeds 1024 characters"
-  return Json.mkObj [("totals", toJson totals), ("lines", toJson (postingColumnsJson entries))]
+  return Json.mkObj [("totals", toJson (entryTotalsJson units entries)), ("lines", toJson (postingColumnsJson entries))]
 
 private def fraction (value : Rat) (rule : RoundingRule) : Json :=
   Json.mkObj [("numerator", amountJson value.num), ("denominator", amountJson value.den),

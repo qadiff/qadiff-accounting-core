@@ -77,6 +77,19 @@ def main():
     unbalanced = copy.deepcopy(request)
     unbalanced["input"]["entries"][0]["postings"].pop()
     expect_rejection(core.submit_json(unbalanced), "UNBALANCED_ENTRY")
+
+    # A transfer negates a balance, so closing a positive balance of 1024 digits needs 1025 characters. The rows fit,
+    # and both operations reject the snapshot before reading any candidate.
+    spend = [dict(account="expense", unit="JPY", amount="9" + "0" * 1023)] + \
+        [dict(account=f"bank-{i}", unit="JPY", amount="-9" + "0" * 1022) for i in range(10)]
+    data = dict(units=[dict(id="JPY", scale=0)], opening=[], entries=[dict(id="spend", postings=spend)])
+    assert core.request("calculate", data)["ok"] is True
+    oversized = dict(request, input=data,
+                     closing=dict(temporaryAccounts=["expense"], clearingAccount="retained", entryId="close"))
+    expect_rejection(core.submit_json(oversized), "LIMIT_RESULT")
+    expect_rejection(core.submit_json(dict(oversized, operation="checkClosing",
+                                           result=dict(closingEntries=[], ledger=dict(rows=[], carryForward=[])))),
+                     "LIMIT_RESULT")
     print(f"Closing and re-opening tests passed with {core.calls} Core calls.")
 
 

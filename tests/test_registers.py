@@ -852,6 +852,24 @@ def test_event_identity(core):
         assert response["error"].split(":")[1] == event_id, response
 
 
+def test_opening_order(core):
+    """Openings are the balances at the start of the period, so they come before every event of another kind."""
+    opening = inv_event("o", "opening", quantity=1, amount=10)
+    receipt = inv_event("r", "receipt", quantity=1, amount=100, offset="cash")
+    issue = inv_event("i", "issue", quantity=1, offset="cogs")
+    for method, cost in (("fifo", "10"), ("movingAverage", "55")):
+        result = compare(core, inventory([opening, receipt, issue], method=method), f"{method} opening first")
+        assert result is None or result["movements"][2]["amount"] == cost, (method, result)
+        # A later opening would be valued as newer stock, and the reconciliation would still match.
+        for events in ([receipt, opening, issue], [receipt, issue, opening], [issue, opening]):
+            reject(core, inventory(events, method=method), "OPENING_ORDER", "o")
+    for kind in ("receivables", "payables"):
+        reject(core, docs([doc_event("i1", "invoice", document="d1", offset="sales"),
+                           doc_event("o1", "opening", document="d2")], kind=kind), "OPENING_ORDER", "o1")
+    reject(core, assets([asset_acquire("q1"), asset_open("o1"), asset_open("o2", item="c")]), "OPENING_ORDER", "o1")
+    compare(core, assets([asset_open("o1"), asset_open("o2", item="c"), asset_acquire("q1")]), "openings first")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", default=DEFAULT_BINARY)
@@ -863,6 +881,7 @@ def main():
     test_random(core, random.Random(20250601))
     test_rejections(core)
     test_event_identity(core)
+    test_opening_order(core)
     if FAILURES:
         categories = {}
         for category, message in FAILURES:
