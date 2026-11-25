@@ -1,5 +1,10 @@
 # Change log
 
+## One-pass ledger computations — 2026-11-25
+
+- Compute the trial balance, the worksheet columns and the account ledgers in one pass with hash tables (formerly proposal P03), and prove each equal to its reference definition. Every existing theorem therefore describes the computed results. Duplicate checks use a one-pass `distinct`, proved equal to the earlier `eraseDups` test.
+- At the documented limits `calculate` and `calculateStatements` fall from about 4 s to 0.08 s, `calculateWorksheet` from 8.4 s to 0.19 s (8.9 s to 0.22 s over 100 units), and expressions over such a ledger from 4.1 s to 0.15 s. Results are unchanged.
+
 ## Proved register reconciliation — 2026-11-25
 
 - Prove that each register reconciles with the ledger Core proposes for it. The control account's balance equals the open documents' signed total, the remaining layers' value, or the assets' gross cost and accumulated depreciation, so `ledgerMatches` is always true.

@@ -59,11 +59,13 @@ def handleWorksheet (j : Json) : Except String Json := do
   let statements ← statementsFromRows input rows reporting
   ensureStatementAmounts statements
   let kinds := Std.HashMap.ofList (reporting.accounts.map fun a => (a.account, a.kind))
+  let totals := worksheetTotals input adjustingIds.contains
   let sheets := statements.statements.map fun statement =>
-    unitWorksheet (worksheetOf input rows adjustingIds.contains (kinds.getD · .asset) statement.unit)
+    unitWorksheet (worksheetOf totals rows (kinds.getD · .asset) statement.unit)
       (rows.filter (·.key.unit == statement.unit)) statement
+  let turnovers := entryTurnovers input.entries
   let ledgers := rows.map fun row =>
-    let lines := ledgerLines row.key row.opening input.entries
+    let lines := runningLines row.opening (turnovers.getD row.key #[]).toList
     Json.mkObj [("account", toJson row.key.account), ("unit", toJson row.key.unit), ("opening", amountJson row.opening),
       ("lines", toJson (lines.map fun l => Json.mkObj [("entry", toJson l.entry), ("debit", amountJson l.debit),
         ("credit", amountJson l.credit), ("balance", amountJson l.balance)])),

@@ -38,7 +38,7 @@ C(k) = sum of negated negative journal amounts at k
 E(k) = O(k) + N(k) = O(k) + D(k) - C(k)
 ```
 
-The result has exactly one row `{account, unit, opening, debit, credit, closing}` for every such key, including zero-closing rows. Debit and credit are nonnegative magnitudes. Opening is not counted again as period turnover. Lean proves that no key repeats and that a key has a row exactly when the opening or journal posts to it. For a validated ledger it proves that each unit's closing balances sum to zero and that its debit turnover equals its credit turnover.
+The result has exactly one row `{account, unit, opening, debit, credit, closing}` for every such key, including zero-closing rows. Debit and credit are nonnegative magnitudes. Opening is not counted again as period turnover. Lean proves that no key repeats and that a key has a row exactly when the opening or journal posts to it. For a validated ledger it proves that each unit's closing balances sum to zero and that its debit turnover equals its credit turnover. The executable computes the rows in one pass over the postings with hash tables; `indexedRows_eq` proves that this equals the definition above, so these theorems hold for the rows that every operation returns.
 
 `carryForward` contains exactly one `{account, unit, amount}` for every **nonzero** closing balance, with `amount = E(k)`. The caller may use it as the next snapshot's opening **with the same unit definitions and account identities**. Core has no cross-request registry and cannot detect a caller reinterpreting the same unit id with a different scale in a later snapshot. Zero rows may therefore disappear from a subsequent empty period's report while monetary balances are preserved.
 
@@ -224,7 +224,7 @@ These operations return bookkeeping views that applications would otherwise comp
 - `accountLedgers`: for each account and unit, `opening`, one line per entry that posts to it (a zero amount counts) with `debit`, `credit` and the running `balance`, and `closing`.
 - `entryTotals`: each entry's `debit` and `credit` in each unit it uses, and whether they are `balanced`.
 
-Lean proves that each row's trial balance plus adjustments equals its adjusted balance, that the totals of each column pair agree for a validated ledger, and that an account ledger ends at its opening plus its net movement.
+Lean proves that each row's trial balance plus adjustments equals its adjusted balance, that the totals of each column pair agree for a validated ledger, and that an account ledger ends at its opening plus its net movement. The worksheet columns and account ledgers are computed in one pass over the postings; `worksheetOf_eq` and `runningLines_entryTurnovers` prove that they equal the per-account definitions these theorems describe.
 
 **`calculateEntryTotals`** takes `{units, entries}` with the §2 unit and entry shapes and returns `{totals}` in the `entryTotals` form. The entries need not balance, so an editor can show the totals of a draft. Units must be declared and unique, and entry ids unique.
 

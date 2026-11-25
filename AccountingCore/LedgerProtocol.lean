@@ -1,5 +1,4 @@
-import AccountingCore.Model
-import AccountingCore.Validation
+import AccountingCore.Proofs
 import AccountingCore.Wire
 
 /-! Ledger snapshots and results on the wire, and the shared admission of a ledger. -/
@@ -33,7 +32,7 @@ def parseInput (j : Json) : Except String Input := do
 /-- Ledger and statement operations use the same admission rules and trial balance. -/
 def checkedRows (i : Input) : Except String (List Row) := do
   validateLedger i
-  let rows := specifiedRows i
+  let rows := indexedRows i
   ensure (rows.all fun r => [r.opening, r.debit, r.credit, r.closing].all amountFits)
     "LIMIT_RESULT: aggregate amount exceeds 1024 characters"
   pure rows
@@ -68,6 +67,6 @@ theorem checkedRows_ok {i : Input} {rows : List Row} (h : checkedRows i = .ok ro
   obtain ⟨_, valid, h⟩ := bind_ok h
   obtain ⟨-, h⟩ := ensure_bind_ok h
   cases h
-  exact ⟨valid, rfl⟩
+  exact ⟨valid, indexedRows_eq i⟩
 
 end AccountingCore.Protocol

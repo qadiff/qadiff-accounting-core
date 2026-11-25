@@ -1,3 +1,4 @@
+import AccountingCore.Index
 import AccountingCore.Model
 
 namespace AccountingCore
@@ -7,13 +8,13 @@ def maxLedgerPostings : Nat := 20000
 /-- Unit, identifier, size and unit-reference rules shared by every ledger operation. -/
 def validateShape (input : Input) : Except String Unit := do
   let unitIds := input.units.map (·.id)
-  unless !unitIds.isEmpty && unitIds.eraseDups.length == unitIds.length do
+  unless !unitIds.isEmpty && distinct unitIds do
     throw "UNIT_DEFINITIONS: units must be nonempty and unique"
   let entryIds := input.entries.map (·.id)
-  unless entryIds.eraseDups.length == entryIds.length do
+  unless distinct entryIds do
     throw "DUPLICATE_ENTRY_ID"
   let openingKeys := input.opening.map (·.key)
-  unless openingKeys.eraseDups.length == openingKeys.length do
+  unless distinct openingKeys do
     throw "DUPLICATE_OPENING_KEY"
   let postingCount := input.entries.foldl (fun count entry => count + entry.postings.length) input.opening.length
   unless postingCount ≤ maxLedgerPostings do

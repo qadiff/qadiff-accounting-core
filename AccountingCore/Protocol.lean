@@ -62,7 +62,7 @@ private def parseClosingResult (j : Json) : Except String ClosingResult := do
 /-- Check the rule against the validated input, then return the closing entry and the trial balance
 of the expanded ledger. -/
 def closeLedger (input : Input) (rule : ClosingRule) : Except String (List Entry × List Row) := do
-  ensure (rule.temporaryAccounts.eraseDups.length == rule.temporaryAccounts.length) "DUPLICATE_CLOSING_ACCOUNT"
+  ensure (distinct rule.temporaryAccounts) "DUPLICATE_CLOSING_ACCOUNT"
   ensure (!rule.temporaryAccounts.contains rule.clearingAccount) "CLOSING_ACCOUNT_OVERLAP"
   ensure (!input.entries.any (·.id == rule.entryId)) "DUPLICATE_ENTRY_ID"
   let entries := closingEntries (← checkedRows input) rule

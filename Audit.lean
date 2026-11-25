@@ -53,6 +53,12 @@ import AccountingCore.Protocol
 #print axioms AccountingCore.closing_moves_to_clearing
 #print axioms AccountingCore.closing_carry_excludes_temporary
 #print axioms AccountingCore.rows_keys_nodup
+#print axioms AccountingCore.dedup_eq_eraseDups
+#print axioms AccountingCore.sumByKey_getD
+#print axioms AccountingCore.groupByKey_getD
+#print axioms AccountingCore.indexedRows_eq
+#print axioms AccountingCore.worksheetOf_eq
+#print axioms AccountingCore.runningLines_entryTurnovers
 #print axioms AccountingCore.Protocol.checkedRows_ok
 #print axioms AccountingCore.Protocol.checked_statements_balanced
 #print axioms AccountingCore.Protocol.checked_statements_reconciled

@@ -2,6 +2,12 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-25 · One-pass ledger computations
+
+- `lake build`, `lake exe core-tests`, the standard-axiom audit for 93 public theorems and `lake env leanchecker --fresh` for `AccountingCore` and `AccountingCore.Protocol` passed. The six new theorems prove the one-pass trial balance, worksheet columns and account ledgers equal to their definitions, and the hash-table building blocks equal to the list functions they replace.
+- All Python suites and the schema check passed. Replaying every suite (1141 requests) against the binary before these changes differed only in the transfer-error unit recorded below. Large requests with openings over five units (1.5 MB trial balance, 5.8 MB worksheet, a closing) gave byte-identical responses.
+- Warm timings at the documented limits (1000 entries, 20000 postings, 20000 accounts) on this machine, before and after: `calculate` 3.98 s and 0.08 s, `calculateStatements` 3.99 s and 0.08 s, `calculateWorksheet` with every entry adjusting 8.36 s and 0.19 s, the same over 100 units 8.92 s and 0.22 s, and 2000 expressions of 128 tokens over that ledger 4.05 s and 0.15 s.
+
 ## 2026-11-25 · Proved register reconciliation
 
 - `lake build`, `lake exe core-tests`, the standard-axiom audit for 87 public theorems and `lake env leanchecker --fresh` for `AccountingCore` and `AccountingCore.Protocol` passed. The eight new theorems cover each register's ledger reconciliation, the reconciliation values of `calculateRegister`, live inventory lots and the depreciation bound over event sequences, and reading a closing balance from the trial balance.

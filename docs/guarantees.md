@@ -2,7 +2,7 @@
 
 Status labels are deliberately separate: **proved** means a named Lean theorem was checked; **tested** means executable cases passed; **proposed** means not implemented. No item certifies an entire accounting application.
 
-**By definition** marks a theorem whose proof only unfolds definitions (`rfl`, `decide` or the defining cases). Such a theorem shows that the code states the specification directly; it derives no further property. Of the 87 audited theorems, 12 hold by definition and 75 are derived by induction or arithmetic.
+**By definition** marks a theorem whose proof only unfolds definitions (`rfl`, `decide` or the defining cases). Such a theorem shows that the code states the specification directly; it derives no further property. Of the 93 audited theorems, 12 hold by definition and 81 are derived by induction or arithmetic.
 
 | ID | Exact scope | Evidence in 0.1.0 | Boundary |
 |---|---|---|---|
@@ -37,6 +37,7 @@ Status labels are deliberately separate: **proved** means a named Lean theorem w
 | G29 | Each worksheet row's trial balance plus adjustments equals its adjusted balance, and for a validated ledger every column pair of the worksheet balances, the income-statement and balance-sheet columns with the profit line | **Proved** `worksheetRow_columns`, `worksheet_balanced` and `sides_spec` for the debit-minus-credit sums of `worksheetRows`, which the operation builds from its validated rows. The displayed column totals add the same columns | The caller marks the adjusting entries and classifies the accounts |
 | G30 | An account ledger's running balance ends at its opening plus the account's net movement. An entry's debit and credit totals differ by its unit total | **Proved** `ledgerLines_end` and `entryTotals_balance` | Entry totals do not require a balanced draft |
 | G31 | Profit is contribution margin times quantity less fixed cost, and the exact profit at the break-even quantity is zero | **Proved** `CostVolumeProfit.profit_eq` and `CostVolumeProfit.breakEven_profit` | The caller supplies price, variable cost and fixed cost |
+| G32 | The executable computes the trial balance, the worksheet columns and the account ledgers in one pass with hash tables, and these equal the reference definitions that the other guarantees describe | **Proved** `indexedRows_eq`, `worksheetOf_eq` and `runningLines_entryTurnovers`, from `dedup_eq_eraseDups`, `sumByKey_getD` and `groupByKey_getD`. `checkedRows_ok` gives every ledger operation the reference rows. **Measured**: see [validation.md](validation.md) | Uses the hash maps of Lean's standard library through their proved lemmas |
 
 The public theorem assumptions are printed by [Audit.lean](../Audit.lean) and checked by [check_proofs.py](../scripts/check_proofs.py). The allow-list contains only Lean's standard `propext`, `Classical.choice`, and `Quot.sound`. No incomplete-proof axioms or added accounting axioms are allowed.
 
@@ -44,7 +45,6 @@ The public theorem assumptions are printed by [Audit.lean](../Audit.lean) and ch
 
 | ID | Proposal | Acceptance needed before claiming it |
 |---|---|---|
-| P03 | Optimized indexed implementation refines the same reference meaning | Refinement proof plus large-book measurements; checker remains reference-based |
 | P04 | Fixed, externally consumable releases | Published source revision, artifact digests, provenance and platform-specific tests |
 
 The caller supplies closing timing, rounding scope, and jurisdiction-specific policy inputs.

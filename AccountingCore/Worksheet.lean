@@ -46,6 +46,21 @@ def ledgerLines (key : Key) : Int → List Entry → List LedgerLine
       ⟨entry.id, debit, credit, after⟩ :: ledgerLines key after rest
     else ledgerLines key balance rest
 
+/-- Ledger lines with running balances, from each entry's debit and credit for one account. -/
+def runningLines : Int → List (String × Int × Int) → List LedgerLine
+  | _, [] => []
+  | balance, (entry, debit, credit) :: rest =>
+    let after := balance + debit - credit
+    ⟨entry, debit, credit, after⟩ :: runningLines after rest
+
+/-- Each key's entries in journal order with the entry's debit and credit for that key, in one pass over
+the postings. `runningLines_entryTurnovers` proves that this gives `ledgerLines`. -/
+def entryTurnovers (entries : List Entry) : Std.HashMap Key (Array (String × Int × Int)) :=
+  groupByKey (·.1) (·.2) (entries.flatMap fun e =>
+    let debits := sumByKey (·.key) (fun p => if 0 < p.amount then p.amount else 0) e.postings
+    let credits := sumByKey (·.key) (fun p => if p.amount < 0 then -p.amount else 0) e.postings
+    (dedup (e.postings.map (·.key))).map fun k => (k, e.id, debits.getD k 0, credits.getD k 0))
+
 /-- The balance after the last line, or the opening balance when nothing posts to the key. -/
 def ledgerEnd (opening : Int) (lines : List LedgerLine) : Int := lines.foldl (fun _ line => line.balance) opening
 
@@ -73,6 +88,42 @@ theorem ledgerLines_end (key : Key) (entries : List Entry) (opening : Int) :
       rw [net_absent' (Bool.not_eq_true _ ▸ absent), Int.zero_add]
       exact ih opening
 
+/-- Selecting one key from a list of distinct keys. -/
+private theorem filter_distinct {β} {ks : List Key} (nodup : ks.Nodup) (g : Key → β) (key : Key) :
+    ((ks.map fun k => (k, g k)).filter (·.1 == key)).map (·.2) = if key ∈ ks then [g key] else [] := by
+  induction ks with
+  | nil => rfl
+  | cons k ks ih =>
+    rw [List.nodup_cons] at nodup
+    by_cases hk : k = key
+    · subst hk
+      have : ((ks.map fun k' => (k', g k')).filter (·.1 == k)) = [] :=
+        List.filter_eq_nil_iff.mpr fun x hx same => by
+          obtain ⟨k', hk', rfl⟩ := List.mem_map.mp hx
+          exact nodup.1 (by simpa using (beq_iff_eq.mp same) ▸ hk')
+      simp [this]
+    · simp [hk, ih nodup.2, Ne.symm hk]
+
+/-- The one-pass account ledger of a key is `ledgerLines`. -/
+theorem runningLines_entryTurnovers (entries : List Entry) (key : Key) (opening : Int) :
+    runningLines opening ((entryTurnovers entries).getD key #[]).toList = ledgerLines key opening entries := by
+  rw [entryTurnovers, groupByKey_getD, List.filter_flatMap, List.map_flatMap]
+  simp only [dedup_eq_eraseDups]
+  induction entries generalizing opening with
+  | nil => rfl
+  | cons e rest ih =>
+    rw [List.flatMap_cons, filter_distinct (nodup_eraseDups _), ledgerLines]
+    by_cases posts : e.postings.any (·.key == key)
+    · have mem : key ∈ (e.postings.map (·.key)).eraseDups := by
+        simpa [List.mem_eraseDups, List.any_eq_true] using posts
+      simp only [mem, ite_true, posts, List.singleton_append, runningLines]
+      rw [ih]
+      simp only [sumByKey_getD, turnover_eq_sums]
+    · have mem : key ∉ (e.postings.map (·.key)).eraseDups := by
+        simpa [List.mem_eraseDups, List.any_eq_true] using posts
+      simp only [mem, ite_false, posts, List.nil_append, Bool.false_eq_true]
+      exact ih opening
+
 /-! ## The eight-column worksheet -/
 
 structure WorksheetRow where
@@ -92,27 +143,51 @@ def adjustmentPostings (input : Input) (adjusting : String → Bool) : List Post
 
 def isIncomeKind (kind : AccountKind) : Bool := kind == .revenue || kind == .expense
 
-/-- One account's unadjusted balance, adjustments, and adjusted balance in the income-statement or
-balance-sheet columns, each as debit and credit, from its adjusted trial-balance row. -/
-def worksheetRowOf (opening unadjusted adjustments : List Posting) (kindOf : String → AccountKind) (row : Row) :
+/-- One account's unadjusted balance and adjustment turnover as debit and credit, and its adjusted
+balance in the income-statement or balance-sheet columns, from its adjusted trial-balance row. -/
+def worksheetLine (kindOf : String → AccountKind) (unadjusted : Int) (adjustment : Int × Int) (row : Row) :
     WorksheetRow :=
   let income := isIncomeKind (kindOf row.key.account)
-  { key := row.key, trial := sides (net opening row.key + net unadjusted row.key),
-    adjustment := turnover adjustments row.key,
+  { key := row.key, trial := sides unadjusted, adjustment,
     income := if income then sides row.closing else (0, 0), position := if income then (0, 0) else sides row.closing }
 
-/-- The worksheet of one unit from the ledger's trial-balance `rows`, flattening the unadjusted journal
-and the adjusting postings once. -/
-def worksheetOf (input : Input) (rows : List Row) (adjusting : String → Bool) (kindOf : String → AccountKind)
-    (unit : String) : List WorksheetRow :=
-  let unadjusted := movements (unadjustedInput input adjusting)
+/-- One account's worksheet row, with its unadjusted balance and adjustments taken from the postings. -/
+def worksheetRowOf (opening unadjusted adjustments : List Posting) (kindOf : String → AccountKind) (row : Row) :
+    WorksheetRow :=
+  worksheetLine kindOf (net opening row.key + net unadjusted row.key) (turnover adjustments row.key) row
+
+/-- Each key's unadjusted balance and adjustment debits and credits. -/
+structure WorksheetTotals where
+  unadjusted : Std.HashMap Key Int
+  debits : Std.HashMap Key Int
+  credits : Std.HashMap Key Int
+
+/-- The worksheet totals of every key, summed in one pass over the postings. -/
+def worksheetTotals (input : Input) (adjusting : String → Bool) : WorksheetTotals :=
   let adjustments := adjustmentPostings input adjusting
-  (rows.filter (·.key.unit == unit)).map (worksheetRowOf input.opening unadjusted adjustments kindOf)
+  { unadjusted := sumByKey (·.key) (·.amount) (input.opening ++ movements (unadjustedInput input adjusting)),
+    debits := sumByKey (·.key) (fun p => if 0 < p.amount then p.amount else 0) adjustments,
+    credits := sumByKey (·.key) (fun p => if p.amount < 0 then -p.amount else 0) adjustments }
+
+/-- The worksheet of one unit from the ledger's trial-balance `rows` and the ledger's `worksheetTotals`.
+`worksheetOf_eq` shows that each row is `worksheetRowOf` of its trial-balance row. -/
+def worksheetOf (totals : WorksheetTotals) (rows : List Row) (kindOf : String → AccountKind) (unit : String) :
+    List WorksheetRow :=
+  (rows.filter (·.key.unit == unit)).map fun row => worksheetLine kindOf (totals.unadjusted.getD row.key 0)
+    (totals.debits.getD row.key 0, totals.credits.getD row.key 0) row
+
+theorem worksheetOf_eq (input : Input) (adjusting : String → Bool) (rows : List Row) (kindOf : String → AccountKind)
+    (unit : String) : worksheetOf (worksheetTotals input adjusting) rows kindOf unit =
+      (rows.filter (·.key.unit == unit)).map (worksheetRowOf input.opening (movements (unadjustedInput input adjusting))
+        (adjustmentPostings input adjusting) kindOf) := by
+  apply List.map_congr_left
+  intro row _
+  simp only [worksheetRowOf, worksheetTotals, sumByKey_getD, turnover_eq_sums, ← net_eq_sum, net_append]
 
 /-- The worksheet of one unit of `input`. -/
 def worksheetRows (input : Input) (adjusting : String → Bool) (kindOf : String → AccountKind) (unit : String) :
     List WorksheetRow :=
-  worksheetOf input (specifiedRows input) adjusting kindOf unit
+  worksheetOf (worksheetTotals input adjusting) (specifiedRows input) kindOf unit
 
 /-- The worksheet row of a key, as `worksheetOf` builds it from that key's trial-balance row. -/
 def worksheetRow (input : Input) (adjusting : String → Bool) (kindOf : String → AccountKind) (k : Key) :
@@ -123,7 +198,7 @@ def worksheetRow (input : Input) (adjusting : String → Bool) (kindOf : String 
 theorem worksheetRows_eq (input : Input) (adjusting : String → Bool) (kindOf : String → AccountKind) (unit : String) :
     worksheetRows input adjusting kindOf unit =
       ((keys input).filter (·.unit == unit)).map (worksheetRow input adjusting kindOf) := by
-  simp only [worksheetRows, worksheetOf, unit_rows, List.map_map]; rfl
+  simp only [worksheetRows, worksheetOf_eq, unit_rows, List.map_map]; rfl
 
 /-- The profit that balances the income-statement columns; negative for a loss. -/
 def worksheetProfit (rows : List WorksheetRow) : Int := (rows.map fun r => r.income.2 - r.income.1).sum
@@ -147,7 +222,7 @@ theorem worksheetRow_columns (input : Input) (adjusting : String → Bool) (kind
   have movement := net_eq_debits_sub_credits (adjustmentPostings input adjusting) k
   have split := net_partition input.entries (adjusting ·.id) k
   simp only [debits, credits] at movement
-  simp only [worksheetRow, worksheetRowOf, rowFor_key]
+  simp only [worksheetRow, worksheetRowOf, worksheetLine, rowFor_key]
   constructor
   · rw [trial, ← movement, row_closing_eq_opening_add_net]
     simp only [unadjustedInput, adjustmentPostings, movements] at split ⊢

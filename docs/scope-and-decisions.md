@@ -1,5 +1,10 @@
 # Scope and decisions
 
+## 2026-11-25 One-pass ledger computations
+
+- Keep the list definitions (`specifiedRows`, `worksheetRowOf`, `ledgerLines`) as the reference meaning that the theorems and the checker use, and run one-pass versions proved equal to them. The proof replaces the earlier plan to compare an optimized implementation only by tests.
+- Use the hash maps and hash sets of Lean's standard library and their proved lemmas, not a separate data structure.
+
 ## 2026-11-25 Proved register reconciliation
 
 - Prove the agreement between a register and its proposed ledger instead of only testing it. The proof relies on the existing account checks: the control accounts differ from each other and from every offset, opening offset, gain and loss account.

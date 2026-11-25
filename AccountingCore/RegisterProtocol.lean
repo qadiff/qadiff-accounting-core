@@ -157,7 +157,7 @@ private def validateRegister (request : RegisterRequest) : Except String Unit :=
   uniqueIds request.kind.eventIds
   separateAccounts request.kind
   let external := request.external.map (·.1)
-  ensure (external.eraseDups.length == external.length && external.all request.kind.accounts.1.contains)
+  ensure (distinct external && external.all request.kind.accounts.1.contains)
     "EXTERNAL_ACCOUNT: external balances name distinct control accounts"
 
 /-! ## Results -/

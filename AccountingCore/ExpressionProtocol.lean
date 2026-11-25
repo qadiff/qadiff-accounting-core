@@ -58,7 +58,7 @@ def handleExpressions (j : Json) : Except String Json := do
   let lookup ← if hasField j "ledger" then ledgerLookup (← j.getObjVal? "ledger") else pure fun _ => none
   let expressions ← readList j "expressions" maxExpressions parseExpression
   let ids := expressions.map (·.id)
-  ensure (ids.eraseDups.length == ids.length) "DUPLICATE_EXPRESSION_ID"
+  ensure (distinct ids) "DUPLICATE_EXPRESSION_ID"
   let values ← expressions.mapM fun e => do
     let value ← (evaluate lookup e.tokens).mapError (located e.id)
     let rounded := e.rounding.map fun rule => (roundFraction value rule, rule.scale)

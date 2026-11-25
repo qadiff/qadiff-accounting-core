@@ -118,7 +118,7 @@ theorem checker_complete (i : Input) (r : Result) (h : ResultCorrect i r) :
 
 /-! ## Row coverage and trial balance -/
 
-private theorem nodup_eraseDups {α} [BEq α] [LawfulBEq α] : ∀ l : List α, l.eraseDups.Nodup
+theorem nodup_eraseDups {α} [BEq α] [LawfulBEq α] : ∀ l : List α, l.eraseDups.Nodup
   | [] => List.nodup_nil
   | a :: as => by
     rw [List.eraseDups_cons, List.nodup_cons]
@@ -255,5 +255,39 @@ theorem validated_trial_balance {i : Input} (h : validateLedger i = .ok ()) {u :
     (rows.map (·.closing)).sum = 0 ∧ (rows.map (·.debit)).sum = (rows.map (·.credit)).sum :=
   let balanced := validateLedger_balanced h u hu
   trial_balance i u.id balanced.1 balanced.2
+
+
+/-! ## The trial balance in one pass -/
+
+/-- `specifiedRows` with each key's opening, debit and credit totals summed in one pass over the
+postings. `indexedRows_eq` proves the two equal; the protocol computes this one. -/
+def indexedRows (i : Input) : List Row :=
+  let journal := movements i
+  let opening := sumByKey (·.key) (·.amount) i.opening
+  let debits := sumByKey (·.key) (fun p => if 0 < p.amount then p.amount else 0) journal
+  let credits := sumByKey (·.key) (fun p => if p.amount < 0 then -p.amount else 0) journal
+  (dedup ((i.opening ++ journal).map (·.key))).map fun k =>
+    let o := opening.getD k 0
+    let d := debits.getD k 0
+    let c := credits.getD k 0
+    { key := k, opening := o, debit := d, credit := c, closing := o + d - c }
+
+theorem net_eq_sum (ps : List Posting) (k : Key) : net ps k = (ps.map fun p => if p.key == k then p.amount else 0).sum := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih => by_cases hk : p.key = k <;> simp [net, hk, ih]
+
+theorem turnover_eq_sums (ps : List Posting) (k : Key) :
+    turnover ps k = ((ps.map fun p => if p.key == k then (if 0 < p.amount then p.amount else 0) else 0).sum,
+      (ps.map fun p => if p.key == k then (if p.amount < 0 then -p.amount else 0) else 0).sum) := by
+  rw [turnover_eq_posting_sums]
+  congr 2 <;> apply List.map_congr_left <;> intro p _ <;> by_cases hk : p.key = k <;> simp [hk]
+
+/-- The one-pass trial balance is the reference trial balance. -/
+theorem indexedRows_eq (i : Input) : indexedRows i = specifiedRows i := by
+  simp only [indexedRows, specifiedRows, postingKeys, dedup_eq_eraseDups]
+  apply List.map_congr_left
+  intro k _
+  simp only [rowFrom, sumByKey_getD, turnover_eq_sums, net_eq_sum]
 
 end AccountingCore
