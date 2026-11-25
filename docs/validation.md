@@ -2,6 +2,25 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-26 · Amount limit on every response and register openings first
+
+- With Core 44b6f95, these all passed in 302 s as part of the companion project's `npm run verify:all` (Tools 11d3164, companion project 7234082):
+  - `lake build` and `lake exe core-tests`;
+  - the standard-axiom audit for the 101 theorems in `Audit.lean`, where `closeLedger_ok` gained one proof step for the transfer check;
+  - `lake env leanchecker --fresh` for `AccountingCore` and `AccountingCore.Protocol`;
+  - all Python suites and the schema check (14 examples, 139 boundary cases).
+- New cases:
+  - a worksheet whose loan runs to -10^1023 (1025 characters) while every row fits;
+  - a closing transfer of 1025 characters in `calculateClosing` and `checkClosing`;
+  - an expression ledger whose assets total 1025 characters;
+  - `OPENING_ORDER` for every register type, including an opening after an issue that would exceed the stock, and the FIFO (10) and moving-average (55) costs with the opening first.
+- With each of the four checks removed in turn, its new case failed.
+- Replaying every suite request (1160) against the binary before these changes (9eb9449) differed only in the 13 requests of the new cases and in the `LIMIT_RESULT` messages of two existing worksheet and entry-totals cases.
+- Warm timings at the documented limits (1000 entries, 20000 postings), before and after, gave identical responses:
+  - `calculate`: 0.08 s and 0.08 s;
+  - `calculateWorksheet`, with every entry adjusting and a 9.9 MB response: 0.18 s and 0.19 s;
+  - `calculateEntryTotals`: 0.06 s and 0.06 s.
+
 ## 2026-11-25 · Posting columns
 
 - `calculateEntryTotals` returns each posting as debit and credit columns, and `sides_spec` now also states that one of the two columns is zero.
