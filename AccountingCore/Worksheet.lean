@@ -8,8 +8,10 @@ namespace AccountingCore
 /-- A signed balance as nonnegative debit and credit columns. -/
 def sides (amount : Int) : Int × Int := if 0 ≤ amount then (amount, 0) else (0, -amount)
 
+/-- The two columns are nonnegative, differ by the amount, and at least one of them is zero. -/
 theorem sides_spec (amount : Int) :
-    (sides amount).1 - (sides amount).2 = amount ∧ 0 ≤ (sides amount).1 ∧ 0 ≤ (sides amount).2 := by
+    (sides amount).1 - (sides amount).2 = amount ∧ 0 ≤ (sides amount).1 ∧ 0 ≤ (sides amount).2 ∧
+      ((sides amount).1 = 0 ∨ (sides amount).2 = 0) := by
   unfold sides; split <;> omega
 
 /-! ## Entry totals -/

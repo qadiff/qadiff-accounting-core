@@ -47,7 +47,7 @@ private def entryTotalsJson (units : List UnitDef) (entries : List Entry) : List
 /-- Statements, trial balance, the eight-column worksheet, account ledgers and entry totals of a
 validated ledger, with `adjustingEntries` in the adjustment columns. `checked_worksheet_views` proves that the
 lists it builds the worksheets and account ledgers from are `worksheetRows` and `ledgerLines` of that ledger,
-for the adjusting entries and account kinds it passes. The profit line, column totals, ledger closings and JSON
+for any adjusting test and account kinds, including those it passes. The profit line, column totals, ledger closings and JSON
 are assembled from those lists here, outside that theorem. -/
 def handleWorksheet (j : Json) : Except String Json := do
   fields j ["protocolVersion", "operation", "input", "reporting", "adjustingEntries"]
