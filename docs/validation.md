@@ -2,6 +2,16 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-25 · Posting columns
+
+- `calculateEntryTotals` returns each posting as debit and credit columns, and `sides_spec` now also states that one of the two columns is zero.
+- With Core a2ff076, these all passed as part of the companion project's `npm run verify:all`:
+  - `lake build` and `lake exe core-tests`;
+  - the standard-axiom audit for the 101 theorems in `Audit.lean`;
+  - `lake env leanchecker --fresh` for `AccountingCore` and `AccountingCore.Protocol`;
+  - all Python suites and the schema check.
+- `tests/test_worksheets.py` compares every line with `sides` of its posting's amount, in entry and posting order, and checks the empty request.
+
 ## 2026-11-25 · One-pass ledger computations
 
 - `lake build`, `lake exe core-tests`, the standard-axiom audit for the 101 theorems listed in `Audit.lean` and `lake env leanchecker --fresh` for `AccountingCore` and `AccountingCore.Protocol` passed. The new theorems prove the one-pass trial balance, worksheet columns, account ledgers and result check equal to their definitions, the worksheet operation's views equal to the reference views, and the hash-table building blocks equal to the list functions they replace.
