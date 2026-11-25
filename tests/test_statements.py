@@ -304,12 +304,20 @@ def verify_transfer_validation(core, request):
                       reporting=dict(request["reporting"], cashAllocations=other_allocations)),
            "CASH_TRANSFER_UNBALANCED")
 
-    # An entry may contain several units, but transfer parts must cancel in each one.
-    mixed_entries = [dict(id="mixed", postings=postings("JPY", 10) + postings("USD", -10))]
-    mixed_allocations = [allocation("mixed", 0, 10), allocation("mixed", 2, -10)]
-    reject(core, dict(request, input=dict(units=units, opening=[], entries=mixed_entries),
-                      reporting=dict(request["reporting"], cashAllocations=mixed_allocations)),
-           "CASH_TRANSFER_UNBALANCED")
+    # An entry may contain several units, but transfer parts must cancel in each one. The error names the
+    # first unbalanced unit in posting order.
+    def unbalanced(entry_postings, transfers):
+        entries = [dict(id="mixed", postings=entry_postings)]
+        allocations = [allocation("mixed", index, amount) for index, amount in transfers]
+        response = core.submit_json(dict(request, input=dict(units=units, opening=[], entries=entries),
+                                         reporting=dict(request["reporting"], cashAllocations=allocations)))
+        expect_rejection(response, "CASH_TRANSFER_UNBALANCED")
+        return response["error"]
+
+    assert unbalanced(postings("JPY", 10) + postings("USD", -10), [(0, 10), (2, -10)]) == \
+        "CASH_TRANSFER_UNBALANCED:mixed:JPY"
+    assert unbalanced(postings("JPY", 10) + postings("JPY", -10) + postings("USD", 5),
+                      [(0, 10), (2, -10), (4, 5)]) == "CASH_TRANSFER_UNBALANCED:mixed:USD"
 
 
 def verify_shapes(core, request, expected):

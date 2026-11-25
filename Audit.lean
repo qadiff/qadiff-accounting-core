@@ -47,12 +47,15 @@ import AccountingCore.Protocol
 #print axioms AccountingCore.validated_trial_balance
 #print axioms AccountingCore.statementsFromRows_balanced
 #print axioms AccountingCore.calculateStatements_balanced
+#print axioms AccountingCore.statementsFromRows_reconciled
+#print axioms AccountingCore.calculateStatements_reconciled
 #print axioms AccountingCore.closing_clears_temporary
 #print axioms AccountingCore.closing_moves_to_clearing
 #print axioms AccountingCore.closing_carry_excludes_temporary
 #print axioms AccountingCore.rows_keys_nodup
 #print axioms AccountingCore.Protocol.checkedRows_ok
 #print axioms AccountingCore.Protocol.checked_statements_balanced
+#print axioms AccountingCore.Protocol.checked_statements_reconciled
 #print axioms AccountingCore.Protocol.closeLedger_ok
 #print axioms AccountingCore.Protocol.closed_rows_clear
 #print axioms AccountingCore.share_zero

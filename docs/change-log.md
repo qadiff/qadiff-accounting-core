@@ -1,5 +1,10 @@
 # Change log
 
+## Proved cash flow reconciliation — 2026-11-25
+
+- Prove that every cash flow summary that `calculateStatements`, `calculateWorksheet` and expression ledgers return, and that `checkStatements` uses as its reference, reconciles: opening cash plus the activity net change equals closing cash. Remove the `CASH_FLOW_UNRECONCILED` runtime check, which the proof shows cannot fail.
+- Collect cash allocations in a form the proof describes. Error codes and their order are unchanged. When the transfer parts of several units in one entry fail to cancel, the error names the first of those units in posting order instead of an order that depended on hashing.
+
 ## Expression literals at the amount limit — 2026-11-25
 
 - Accept expression number literals of up to 1024 characters, the §1 amount limit, instead of 64. A host can pass any amount Core returned, such as a rounded rate result, back into an expression.

@@ -2,6 +2,13 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-25 · Proved cash flow reconciliation
+
+- `lake build`, `lake exe core-tests`, the standard-axiom audit for 79 public theorems and `lake env leanchecker --fresh` for `AccountingCore` and `AccountingCore.Protocol` passed. The three new theorems state the reconciliation for `statementsFromRows`, `calculateStatements` and the rows that the protocol supplies.
+- All Python suites and the schema check passed. The statement suite now pins the unit named when transfers fail to cancel (115 calls).
+- Replaying the statement, worksheet, expression, protocol and closing suites (643 requests) against the previous binary gave byte-identical responses except one: a request whose transfer parts fail to cancel in two units now names JPY, the first in posting order, where the previous binary named USD.
+- A `calculateStatements` request with 20000 postings, 10000 of them four-part cash allocations, took 0.10 s for one unit and 0.43 s over 100 units, the same as before. The responses were identical.
+
 ## 2026-11-25 · Expression literals up to 1024 characters
 
 - `tests/test_expressions.py` passed 30 Core calls, including 1024-character positive and negative literals, a 100-digit sum and rejection of 1025-character literals. The schema agreed with the executable on 14 examples and 139 boundary cases, including a 300-digit literal with a trailing newline, which both reject.

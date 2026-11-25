@@ -1,5 +1,10 @@
 # Scope and decisions
 
+## 2026-11-25 Proved cash flow reconciliation
+
+- Prove the reconciliation from the allocation checks instead of checking it at run time. The checks already require each cash posting's parts to sum to its amount and transfer parts to cancel within each entry and unit; the proof shows that these imply the reconciliation for every unit, independently of the account classification and of whether the ledger balances.
+- Report an unbalanced transfer for the first unit in posting order, so the error depends only on the request.
+
 ## 2026-11-25 Expression literal limit
 
 - Let literal tokens use the 1024-character amount limit. Every amount Core accepts or returns can then be used in an expression, which hosts need in order to leave arithmetic to Core. Value names could already supply operands of this size, and the slowest literal request measured (12.2 s) stays below the 14.8 s measured earlier for value names.

@@ -146,6 +146,13 @@ theorem checked_statements_balanced {i : Input} {rows : List Row} {r : Reporting
   obtain ⟨valid, rfl⟩ := checkedRows_ok checked
   exact statementsFromRows_balanced valid h
 
+/-- Every cash flow summary that `calculateStatements` returns and `checkStatements` uses as its reference reconciles. -/
+theorem checked_statements_reconciled {i : Input} {rows : List Row} {r : Reporting} {s : StatementResult}
+    (checked : checkedRows i = .ok rows) (h : statementsFromRows i rows r = .ok s) :
+    ∀ st ∈ s.statements, st.cashFlow.openingCash + st.cashFlow.netChange = st.cashFlow.closingCash := by
+  obtain ⟨-, rfl⟩ := checkedRows_ok checked
+  exact statementsFromRows_reconciled h
+
 /-- A successful closing operation separates the clearing account and returns the closing entry
 and trial balance of `closedInput`. -/
 theorem closeLedger_ok {input : Input} {rule : ClosingRule} {entries : List Entry} {closed : List Row}

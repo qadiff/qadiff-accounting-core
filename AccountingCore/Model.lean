@@ -42,6 +42,12 @@ structure Result where
   carryForward : List Posting
   deriving Repr, BEq, DecidableEq, Inhabited
 
+theorem bind_ok {ε α β} {x : Except ε β} {k : β → Except ε α} {a : α} (h : (x >>= k) = .ok a) :
+    ∃ b, x = .ok b ∧ k b = .ok a := by
+  cases x with
+  | error => cases h
+  | ok b => exact ⟨b, rfl, h⟩
+
 def net : List Posting → Key → Int
   | [], _ => 0
   | p :: ps, k => (if p.key = k then p.amount else 0) + net ps k
