@@ -45,8 +45,10 @@ private def entryTotalsJson (units : List UnitDef) (entries : List Entry) : List
       ("credit", amountJson credit), ("balanced", toJson (debit == credit))]
 
 /-- Statements, trial balance, the eight-column worksheet, account ledgers and entry totals of a
-validated ledger, with `adjustingEntries` in the adjustment columns. `checked_worksheet_views` proves the
-worksheets and account ledgers equal to `worksheetRows` and `ledgerLines` of that ledger. -/
+validated ledger, with `adjustingEntries` in the adjustment columns. `checked_worksheet_views` proves that the
+lists it builds the worksheets and account ledgers from are `worksheetRows` and `ledgerLines` of that ledger,
+for the adjusting entries and account kinds it passes. The profit line, column totals, ledger closings and JSON
+are assembled from those lists here, outside that theorem. -/
 def handleWorksheet (j : Json) : Except String Json := do
   fields j ["protocolVersion", "operation", "input", "reporting", "adjustingEntries"]
   let input ← readField j "input" parseInput
@@ -73,8 +75,9 @@ def handleWorksheet (j : Json) : Except String Json := do
     ("ledger", resultJson (resultFromRows rows)), ("worksheets", toJson (sheets.map (·.1))),
     ("accountLedgers", toJson ledgers), ("entryTotals", toJson (entryTotalsJson input.units input.entries))]
 
-/-- The worksheets and account ledgers that `calculateWorksheet` returns are the reference views of the
-validated ledger: `worksheetRows` for each unit and `ledgerLines` for each trial-balance row. -/
+/-- The lists `calculateWorksheet` builds its worksheets and account ledgers from are the reference views of
+the validated ledger, for any adjusting test, account kinds and units: `worksheetRows` for each unit and
+`ledgerLines` for each trial-balance row. -/
 theorem checked_worksheet_views {i : Input} {rows : List Row} (checked : checkedRows i = .ok rows)
     (adjusting : String → Bool) (kindOf : String → AccountKind) (units : List String) :
     worksheetViews i rows adjusting kindOf units =
