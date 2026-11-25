@@ -110,11 +110,13 @@ theorem calculate_correct (i : Input) : ResultCorrect i (calculate i) :=
 
 theorem checker_sound (i : Input) (r : Result) (h : checkResult i r = true) :
     ResultCorrect i r := by
-  exact of_decide_eq_true h
+  simp only [checkResult, checkAgainst, Bool.and_eq_true, isPerm_iff] at h
+  exact h
 
 theorem checker_complete (i : Input) (r : Result) (h : ResultCorrect i r) :
     checkResult i r = true := by
-  exact decide_eq_true h
+  simp only [checkResult, checkAgainst, Bool.and_eq_true, isPerm_iff]
+  exact h
 
 /-! ## Row coverage and trial balance -/
 

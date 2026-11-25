@@ -59,6 +59,14 @@ import AccountingCore.Protocol
 #print axioms AccountingCore.indexedRows_eq
 #print axioms AccountingCore.worksheetOf_eq
 #print axioms AccountingCore.runningLines_entryTurnovers
+#print axioms AccountingCore.distinct_eq
+#print axioms AccountingCore.countAll_getD
+#print axioms AccountingCore.isPerm_iff
+#print axioms AccountingCore.net_eq_sum
+#print axioms AccountingCore.turnover_eq_sums
+#print axioms AccountingCore.nodup_eraseDups
+#print axioms AccountingCore.worksheetViews_eq
+#print axioms AccountingCore.Protocol.checked_worksheet_views
 #print axioms AccountingCore.Protocol.checkedRows_ok
 #print axioms AccountingCore.Protocol.checked_statements_balanced
 #print axioms AccountingCore.Protocol.checked_statements_reconciled

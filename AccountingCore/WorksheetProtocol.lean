@@ -45,8 +45,8 @@ private def entryTotalsJson (units : List UnitDef) (entries : List Entry) : List
       ("credit", amountJson credit), ("balanced", toJson (debit == credit))]
 
 /-- Statements, trial balance, the eight-column worksheet, account ledgers and entry totals of a
-validated ledger, with `adjustingEntries` in the adjustment columns. Every view is built from the
-ledger's trial-balance rows, so it follows `worksheetRows` and `ledgerLines`. -/
+validated ledger, with `adjustingEntries` in the adjustment columns. `checked_worksheet_views` proves the
+worksheets and account ledgers equal to `worksheetRows` and `ledgerLines` of that ledger. -/
 def handleWorksheet (j : Json) : Except String Json := do
   fields j ["protocolVersion", "operation", "input", "reporting", "adjustingEntries"]
   let input ← readField j "input" parseInput
@@ -59,21 +59,28 @@ def handleWorksheet (j : Json) : Except String Json := do
   let statements ← statementsFromRows input rows reporting
   ensureStatementAmounts statements
   let kinds := Std.HashMap.ofList (reporting.accounts.map fun a => (a.account, a.kind))
-  let totals := worksheetTotals input adjustingIds.contains
-  let sheets := statements.statements.map fun statement =>
-    unitWorksheet (worksheetOf totals rows (kinds.getD · .asset) statement.unit)
-      (rows.filter (·.key.unit == statement.unit)) statement
-  let turnovers := entryTurnovers input.entries
-  let ledgers := rows.map fun row =>
-    let lines := runningLines row.opening (turnovers.getD row.key #[]).toList
+  let (worksheets, accountLines) := worksheetViews input rows adjustingIds.contains (kinds.getD · .asset)
+    (statements.statements.map (·.unit))
+  let sheets := (statements.statements.zip worksheets).map fun (statement, sheet) =>
+    unitWorksheet sheet (rows.filter (·.key.unit == statement.unit)) statement
+  let ledgers := (rows.zip accountLines).map fun (row, lines) =>
     Json.mkObj [("account", toJson row.key.account), ("unit", toJson row.key.unit), ("opening", amountJson row.opening),
-      ("lines", toJson (lines.map fun l => Json.mkObj [("entry", toJson l.entry), ("debit", amountJson l.debit),
+      ("lines", toJson (lines.map fun (l : LedgerLine) => Json.mkObj [("entry", toJson l.entry), ("debit", amountJson l.debit),
         ("credit", amountJson l.credit), ("balance", amountJson l.balance)])),
       ("closing", amountJson (ledgerEnd row.opening lines))]
   ensure ((sheets.flatMap (·.2)).all amountFits) "LIMIT_RESULT: worksheet amount exceeds 1024 characters"
   return Json.mkObj [("statements", (statementResultJson statements).getObjValD "statements"),
     ("ledger", resultJson (resultFromRows rows)), ("worksheets", toJson (sheets.map (·.1))),
     ("accountLedgers", toJson ledgers), ("entryTotals", toJson (entryTotalsJson input.units input.entries))]
+
+/-- The worksheets and account ledgers that `calculateWorksheet` returns are the reference views of the
+validated ledger: `worksheetRows` for each unit and `ledgerLines` for each trial-balance row. -/
+theorem checked_worksheet_views {i : Input} {rows : List Row} (checked : checkedRows i = .ok rows)
+    (adjusting : String → Bool) (kindOf : String → AccountKind) (units : List String) :
+    worksheetViews i rows adjusting kindOf units =
+      (units.map (worksheetRows i adjusting kindOf), rows.map fun row => ledgerLines row.key row.opening i.entries) := by
+  obtain ⟨-, rfl⟩ := checkedRows_ok checked
+  exact worksheetViews_eq i adjusting kindOf units
 
 /-- Debit and credit totals of draft entries in each unit they use. The entries need not balance. -/
 def handleEntryTotals (j : Json) : Except String Json := do

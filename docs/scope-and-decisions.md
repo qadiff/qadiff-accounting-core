@@ -3,7 +3,8 @@
 ## 2026-11-25 One-pass ledger computations
 
 - Keep the list definitions (`specifiedRows`, `worksheetRowOf`, `ledgerLines`) as the reference meaning that the theorems and the checker use, and run one-pass versions proved equal to them. The proof replaces the earlier plan to compare an optimized implementation only by tests.
-- Use the hash maps and hash sets of Lean's standard library and their proved lemmas, not a separate data structure.
+- Use the hash maps and hash sets of Lean's standard library and their proved lemmas, not a separate data structure. Their string hash is unseeded, so deliberately colliding account names can slow a request but cannot change its result; a local tool accepts this.
+- State the worksheet operation's views as one function, `worksheetViews`, and prove it equal to the reference views for the checked rows, so the guarantee covers what the operation returns.
 
 ## 2026-11-25 Proved register reconciliation
 

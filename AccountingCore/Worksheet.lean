@@ -290,6 +290,26 @@ theorem worksheet_balanced {input : Input} (valid : validateLedger input = .ok (
   · rw [adjustment]; simpa [adjustmentPostings] using adjusted
   · rw [position]; simpa [Function.comp_def] using closing
 
+/-! ## The views of the worksheet operation -/
+
+/-- The worksheets of `units` and the account ledger of every row, from the ledger's trial-balance `rows`
+in one pass over the postings. -/
+def worksheetViews (input : Input) (rows : List Row) (adjusting : String → Bool) (kindOf : String → AccountKind)
+    (units : List String) : List (List WorksheetRow) × List (List LedgerLine) :=
+  let totals := worksheetTotals input adjusting
+  let turnovers := entryTurnovers input.entries
+  (units.map (worksheetOf totals rows kindOf), rows.map fun row => runningLines row.opening (turnovers.getD row.key #[]).toList)
+
+/-- From the reference trial balance the views are the reference worksheets and account ledgers, which
+`worksheetRow_columns`, `worksheet_balanced` and `ledgerLines_end` describe. -/
+theorem worksheetViews_eq (input : Input) (adjusting : String → Bool) (kindOf : String → AccountKind)
+    (units : List String) :
+    worksheetViews input (specifiedRows input) adjusting kindOf units =
+      (units.map (worksheetRows input adjusting kindOf),
+       (specifiedRows input).map fun row => ledgerLines row.key row.opening input.entries) := by
+  simp only [worksheetViews, Prod.mk.injEq]
+  exact ⟨rfl, List.map_congr_left fun row _ => runningLines_entryTurnovers ..⟩
+
 /-! ## Cost, volume and profit -/
 
 structure CostVolumeProfit where

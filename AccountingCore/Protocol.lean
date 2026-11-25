@@ -32,7 +32,7 @@ private def diagnostics (expected r : Result) : Array String := Id.run do
     | _ => errors := errors.push s!"ROW_CARDINALITY:{row.key.account}:{row.key.unit}"
   if r.rows.any (fun row => !expectedKeys.contains row.key) then
     errors := errors.push "EXTRA_ROW"
-  if !(decide (r.carryForward.Perm expected.carryForward)) then
+  if !isPerm r.carryForward expected.carryForward then
     errors := errors.push "CARRY_FORWARD_MISMATCH"
   return errors
 

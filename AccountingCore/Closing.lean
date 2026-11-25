@@ -20,8 +20,9 @@ def closingPostings (balances : List Posting) (clearing : String) : List Posting
 
 /-- The nonzero balances of the selected accounts, in row order. -/
 def closingBalances (rows : List Row) (rule : ClosingRule) : List Posting :=
+  let temporary := Std.HashSet.ofList rule.temporaryAccounts
   rows.filterMap fun row =>
-    if row.closing != 0 && rule.temporaryAccounts.contains row.key.account then
+    if row.closing != 0 && temporary.contains row.key.account then
       some ⟨row.key, row.closing⟩
     else none
 
@@ -110,7 +111,7 @@ private theorem net_closingBalances (i : Input) (rule : ClosingRule) {k : Key}
     net (closingBalances (specifiedRows i) rule) k = net (i.opening ++ movements i) k := by
   have closing : (rowFor i k).closing = net (i.opening ++ movements i) k := by
     rw [row_closing_eq_opening_add_net, net_append]
-  rw [closingBalances, specifiedRows_eq, List.filterMap_map]
+  simp only [closingBalances, Std.HashSet.contains_ofList, specifiedRows_eq, List.filterMap_map]
   change net ((keys i).filterMap fun k' =>
     if ((rowFor i k').closing != 0 && rule.temporaryAccounts.contains k'.account) then
       some (⟨k', (rowFor i k').closing⟩ : Posting) else none) k = _
@@ -139,7 +140,7 @@ theorem closing_moves_to_clearing (i : Input) (rule : ClosingRule) (u : String)
       (rowFor i ⟨rule.clearingAccount, u⟩).closing + unitTotal (closingBalances (specifiedRows i) rule) u := by
   have sources : ∀ p ∈ closingBalances (specifiedRows i) rule, p.key.account ≠ rule.clearingAccount := by
     intro p hp same
-    simp only [closingBalances, List.mem_filterMap] at hp
+    simp only [closingBalances, Std.HashSet.contains_ofList, List.mem_filterMap] at hp
     obtain ⟨row, _, selected⟩ := hp
     split at selected
     · cases selected

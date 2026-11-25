@@ -1,4 +1,4 @@
-import Std
+import AccountingCore.Index
 
 /-! Exact, unit-separated accounting arithmetic. No account classification or policy. -/
 namespace AccountingCore
@@ -16,7 +16,7 @@ structure UnitDef where
 structure Posting where
   key : Key
   amount : Int
-  deriving Repr, BEq, DecidableEq, Inhabited
+  deriving Repr, BEq, ReflBEq, LawfulBEq, DecidableEq, Inhabited, Hashable
 
 structure Entry where
   id : String
@@ -35,7 +35,7 @@ structure Row where
   debit : Int
   credit : Int
   closing : Int
-  deriving Repr, BEq, DecidableEq, Inhabited
+  deriving Repr, BEq, ReflBEq, LawfulBEq, DecidableEq, Inhabited, Hashable
 
 structure Result where
   rows : List Row
@@ -130,9 +130,10 @@ def ResultCorrect (i : Input) (r : Result) : Prop :=
 instance (i : Input) (r : Result) : Decidable (ResultCorrect i r) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
-/-- Compare against a reference result already computed from the same input. -/
+/-- Compare against a reference result already computed from the same input, counting each list's
+elements in one pass. `isPerm_iff` makes this the permutation test of `ResultCorrect`. -/
 def checkAgainst (reference candidate : Result) : Bool :=
-  decide (candidate.rows.Perm reference.rows ∧ candidate.carryForward.Perm reference.carryForward)
+  isPerm candidate.rows reference.rows && isPerm candidate.carryForward reference.carryForward
 
 def checkResult (i : Input) (r : Result) : Bool := checkAgainst (calculate i) r
 
