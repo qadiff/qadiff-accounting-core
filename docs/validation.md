@@ -2,6 +2,31 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-26 · Bounded JSON numbers and expression literals
+
+- With Core b742d06, these all passed in 309 s as part of the companion project's `npm run verify:all` (Tools 71c80cf, companion project e2c1854). `LAKE` named a wrapper called `lake-4.35`, and no `lake` was on PATH. The wrapper's log shows that the build, `core-tests`, the axiom audit and both kernel replays used it:
+  - `lake build` and `lake exe core-tests`;
+  - the standard-axiom audit for the 101 theorems in `Audit.lean`;
+  - `lake env leanchecker --fresh` for `AccountingCore` and `AccountingCore.Protocol`;
+  - all Python suites and the schema check (14 examples, 139 boundary cases).
+- New cases:
+  - a number of 1024 characters and exponents of two digits are read as before;
+  - 1025 characters, 4,000,000 digits, `1e100`, `1e-100`, `1e100000000` and a long number nested in arrays and objects return `LIMIT`;
+  - an expression literal of 4,000,000 characters returns `EXPRESSION_NUMBER`.
+- With each check removed in turn, a new case failed:
+  - converting the literal before its length check (the suite timed out);
+  - no number check;
+  - no exponent bound;
+  - a two-digit exponent refused;
+  - a 1024-character number refused;
+  - the audit looking up `lake` by name.
+- Replaying every suite request (1326) against the binary before these changes (e76e23a) differed only in four new cases. Three more new cases were not sent to the old binary, which would need minutes or 319 MiB for them.
+- Timings, before and after:
+  - an expression literal of a million characters: 28 s, then 0.03 s;
+  - `1e100000000`: 0.55 s and 319 MiB, then 0.02 s and `LIMIT`;
+  - 4,000,000 copies of `1` in one array: 0.24 s, then 0.44 s;
+  - 100,000 copies of `1e99`: 0.05 s, then 0.06 s, with 49 MiB both times.
+
 ## 2026-11-26 · Amount limit on every response and register openings first
 
 - With Core 44b6f95, these all passed in 302 s as part of the companion project's `npm run verify:all` (Tools 11d3164, companion project 7234082):
