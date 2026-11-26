@@ -151,6 +151,28 @@ def verify_request_limits(core, sample):
     assert response["ok"] is False and response["error"] == "LIMIT: calculate request exceeds 16 MiB", response
 
 
+def verify_number_limits(core, sample):
+    """Lean reads a JSON number in time quadratic in its digits and memory exponential in its exponent, so Core
+    bounds each number before reading it."""
+    request = json.dumps(dict(protocolVersion=1, operation="calculate", input=sample))
+
+    def submit(version):
+        raw = request.replace('"protocolVersion": 1', f'"protocolVersion": {version}', 1)
+        assert raw != request
+        return core.submit(raw)
+
+    # A number of 1024 characters or with a two-digit exponent is read as usual.
+    for version in ("1." + "0" * 1022, "1e+0000", "10e-1"):
+        assert submit(version)["ok"] is True, version
+    for version in ("1e99", "1e-99", "1e+0099"):
+        expect_rejection(submit(version), "PROTOCOL_VERSION")
+    # Each case stays harmless if the bound regresses: the harness times out, or `1e100000000` takes 319 MiB.
+    for version in ("1." + "0" * 1023, "9" * 4_000_000, "1e100", "1e-100", "1e100000000"):
+        expect_rejection(submit(version), "LIMIT")
+    # Every number is checked wherever it is, before the request's properties are.
+    expect_rejection(core.submit(request[:-1] + ', "x": [{"y": [1, ' + "9" * 1025 + ']}]}'), "LIMIT")
+
+
 def verify_duplicate_properties(core, sample, expected):
     """A repeated property name is rejected wherever it occurs, including after escape decoding."""
     request = json.dumps(dict(protocolVersion=1, operation="calculate", input=sample))
@@ -220,6 +242,7 @@ def main():
     verify_input_validation(core, sample, expected)
     verify_posting_budget(core)
     verify_request_limits(core, sample)
+    verify_number_limits(core, sample)
     verify_duplicate_properties(core, sample, expected)
     verify_generated_books(core)
     print(f"Protocol tests passed: {core.calls} Core calls, independent multi-unit oracle, "

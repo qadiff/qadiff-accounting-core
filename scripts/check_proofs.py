@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """Check the axioms of public guarantee theorems using the actual Lean output."""
+import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-result = subprocess.run(["lake", "env", "lean", "Audit.lean"], cwd=root, capture_output=True, text=True, check=True)
+# The lake that built Core: LAKE when the caller found one (verify:all and site:build pass theirs), else PATH's.
+lake = shutil.which(os.environ.get("LAKE") or "lake") or sys.exit("lake not found: put it on PATH or set LAKE to its path.")
+result = subprocess.run([os.path.abspath(lake), "env", "lean", "Audit.lean"], cwd=root, capture_output=True, text=True,
+                        check=True)
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 audited = set()
 for line in result.stdout.splitlines():

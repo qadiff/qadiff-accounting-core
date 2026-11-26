@@ -1,5 +1,14 @@
 # Change log
 
+## Bounded JSON numbers and expression literals — 2026-11-26
+
+- Reject a JSON number with more than 1024 characters, or with an exponent of more than two digits, with `LIMIT` before reading it. Lean's JSON parser reads a number in time quadratic in its digits and builds `10 ^ exponent`.
+  - A 300,000-digit number took 2.4 s. By extrapolation, a request up to 256 MiB could keep Core busy for weeks before any check.
+  - The 11-character `1e100000000` used 319 MiB, ten times more per added exponent digit. Even `1e9999` costs 4 KB, so 100,000 copies of it took 547 MiB.
+  - Usual spellings such as `1.0` and `20e-1` are read as before. Checking each number adds about 50 ns.
+- Read expression literals as amounts, so the 1024-character limit is checked before the conversion. A literal of a million characters took 28 s before its rejection. Results and error codes are unchanged.
+- `scripts/check_proofs.py` runs the lake named by `LAKE` when it is set, and `lake` on PATH otherwise. The axiom audit thus uses the toolchain that built Core, also when `LAKE` names a wrapper with another file name.
+
 ## Amount limit on every response and register openings first — 2026-11-26
 
 - Check every string of a successful response against the 1024-character amount limit before answering, and return `LIMIT_RESULT` instead. An account ledger's running balance and a closing transfer could need 1025 characters while every row fitted, so `calculateWorksheet` and `calculateClosing` returned amounts that Core refuses as input, and `checkClosing` could not check `calculateClosing`'s own result. The worksheet's and entry totals' own output checks are removed; only their `LIMIT_RESULT` messages change.

@@ -4,13 +4,29 @@ import Lean.Data.Json
 namespace AccountingCore.Protocol
 open Lean
 
+def maxAmountLength : Nat := 1024
+
 section StrictJson
 open Std.Internal.Parsec Std.Internal.Parsec.String
 
 def duplicatePropertyError : String := "DUPLICATE_PROPERTY"
 
-/- Lean's JSON grammar, except that an object may not repeat a property name. Property names are
-compared after Lean decodes their escapes, so `"a"` and `"\u0061"` are the same name. -/
+/-- Lean reads a JSON number digit by digit and then multiplies it by `10 ^ exponent`, so the time grows with the
+square of its digits and the memory with its exponent. A number may therefore have at most 1024 characters and an
+exponent of at most two significant digits, so that it takes little more memory than its text. Looks at the
+number at `it` without consuming or copying it; its characters are ASCII, so its byte size is its length. -/
+private def numberFits : Parser Unit := fun it =>
+  let number := (it.1.sliceFrom it.2).takeWhile fun (c : Char) => c.isDigit || "+-.eE".contains c
+  -- The exponent's significant digits follow `e` or `E`, a sign and leading zeros.
+  let exponent := (number.dropWhile fun (c : Char) => c != 'e' && c != 'E').drop 1
+  let significant := exponent.dropWhile fun (c : Char) => "+-0".contains c
+  if number.utf8ByteSize ≤ maxAmountLength && significant.utf8ByteSize ≤ 2 then .success it ()
+  else fail s!"LIMIT: the JSON number at offset {repr it.2.offset.byteIdx} has more than 1024 characters or an \
+    exponent of more than two digits" it
+
+/- Lean's JSON grammar, except that an object may not repeat a property name and each number must pass
+`numberFits`. Property names are compared after Lean decodes their escapes, so `"a"` and `"\u0061"` are the
+same name. -/
 mutual
   private partial def strictArray (items : Array Json) : Parser (Array Json) := do
     let items := items.push (← strictValue)
@@ -39,7 +55,9 @@ mutual
     | '{' =>
       skip; ws
       if (← peek!) == '}' then skip; ws; pure (.obj ∅) else .obj <$> strictObject ∅
-    | _ => Json.Parser.anyCore
+    | c =>
+      if c == '-' || c.isDigit then numberFits
+      Json.Parser.anyCore
 end
 
 /-- Parse one JSON document like `Json.parse`, rejecting repeated property names in any object. -/
@@ -48,7 +66,7 @@ def parseJson (text : String) : Except String Json :=
   | .success _ json => .ok json
   | .error position error =>
     let message := toString error
-    .error (if message.startsWith duplicatePropertyError then message
+    .error (if message.startsWith duplicatePropertyError || message.startsWith "LIMIT" then message
       else s!"offset {repr position.2.offset.byteIdx}: {message}")
 
 end StrictJson
@@ -91,8 +109,6 @@ def naturalUpTo (j : Json) (maximum : Nat) (message : String) : Except String Na
   let value := significand * 10 ^ (magnitude.toNat - digits)
   ensure (value ≤ maximum) message
   return value
-
-def maxAmountLength : Nat := 1024
 
 def amount (j : Json) : Except String Int := do
   let s ← j.getStr?

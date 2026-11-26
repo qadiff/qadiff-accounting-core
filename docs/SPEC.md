@@ -62,7 +62,7 @@ Request envelopes:
 
 `calculate` returns `{protocolVersion:1, ok:true, result}`. `check` returns `{protocolVersion:1, ok:true, valid, errors}`. Both validate the complete source input first. Invalid JSON, invalid domains and unsupported protocol versions return `{protocolVersion:1, ok:false, error}`.
 
-The `protocolVersion` and `scale` fields use exact JSON numeric values. For example, `1.0` represents protocol version 1 and `20e-1` represents scale 2. Amounts still require the canonical integer strings defined in §1.
+The `protocolVersion` and `scale` fields use exact JSON numeric values. For example, `1.0` represents protocol version 1 and `20e-1` represents scale 2. Amounts still require the canonical integer strings defined in §1. Every JSON number in a request has at most 1024 characters and an exponent of at most two significant digits, so from -99 to 99. Core checks this before reading the number, because reading costs time quadratic in its digits and memory exponential in its exponent; any other number returns `LIMIT`.
 
 Requests use UTF-8. Calculation operations are limited to 16 MiB and check operations to 256 MiB. The second limit allows the original input JSON and the full compact calculation result in one request. Each trial-balance result array has at most 20000 items, with bounded identifiers and amounts. The executable caps the buffered input before decoding, and the parsed request uses memory in addition to those bytes. The byte ceilings also apply when using pretty printing or extra escapes.
 
@@ -200,7 +200,7 @@ The proposed ledger passes the §2 gate. The result is `{movements, balances, op
 
 `calculateExpressions` evaluates postfix expressions with exact rational arithmetic. With a ledger, the expressions can name the trial balance and statements of one unit, so a value derived from the books is computed from Core's own results. Request: `{protocolVersion:1, operation:"calculateExpressions", expressions, ledger?}`. `ledger` is `{input, reporting, unit}`. It passes the §2 and §8 gates, and `unit` must be declared.
 
-Each of at most 2000 expressions is `{id, tokens, rounding?}` with a unique id and at most 256 tokens. A token is `+`, `-`, `*`, `/`, `max` or `min`, a canonical integer string of at most 1024 characters (the §1 amount limit, so any amount Core returns can be passed back as a literal), or a value name of at most 256 characters. A token that starts with a digit, or with a sign followed by more characters, must be a canonical integer (`EXPRESSION_NUMBER`). Value names:
+Each of at most 2000 expressions is `{id, tokens, rounding?}` with a unique id and at most 256 tokens. A token is `+`, `-`, `*`, `/`, `max` or `min`, a canonical integer string of at most 1024 characters (the §1 amount limit, so any amount Core returns can be passed back as a literal), or a value name of at most 256 characters. A literal is read like an amount, so its length is checked before its value. A token that starts with a digit, or with a sign followed by more characters, must be a canonical integer (`EXPRESSION_NUMBER`). Value names:
 
 | Name | Value |
 |---|---|

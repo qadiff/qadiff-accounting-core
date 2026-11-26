@@ -56,6 +56,8 @@ python3 tests/test_rates.py
 python3 tests/test_closing.py
 ```
 
+`check_proofs.py` runs the lake named by `LAKE` when it is set, and `lake` on PATH otherwise.
+
 The optional schema-conformance check uses `jsonschema` from `requirements-dev.txt`:
 `python3 tests/test_schema.py` in an environment with those development requirements installed.
 

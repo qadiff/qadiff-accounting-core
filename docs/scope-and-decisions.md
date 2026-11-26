@@ -1,5 +1,13 @@
 # Scope and decisions
 
+## 2026-11-26 Bounded JSON numbers
+
+- Bound each JSON number in Core's strict parser, where a number starts, and leave Lean's own parser to read it. The check looks ahead without consuming input, so Lean's grammar and error messages stay unchanged for every other request. A pre-scan of the raw text would have had to find strings and escapes itself.
+- Allow 1024 characters, the amount limit, and two significant exponent digits. Every number in the protocol is a whole number of at most seven digits, so the bound rejects only spellings that no client writes. A number it allows takes little more memory than its text; four exponent digits had still allowed 547 MiB from 100,000 copies of `1e9999`. The exact spellings that §5 permits, such as `1.0` and `20e-1`, still work.
+- Look at only the number's own characters, without copying them. A first version looked 1025 characters ahead of every number and made a request of a million short numbers fifteen times slower.
+- Name the offset in the `LIMIT` message and keep the code first, as for the other `LIMIT` errors, rather than the `offset N:` prefix of a JSON syntax error.
+- The C# adapters and the Web host build Core's requests themselves with small numbers, so nothing they send reaches the bound.
+
 ## 2026-11-26 Amount limit on every response and register openings first
 
 - Check the amount limit once, on the response, instead of listing each operation's amounts by hand. The hand lists missed the running balances and the closing transfers. Every amount is a JSON string, so checking every string checks every amount, and identifiers and the other strings of a successful response are far shorter than the limit. A reference amount that the response does not show keeps its own check: the references of the check operations, which `checkClosing` gains for its transfers, and the statements behind an expression ledger.

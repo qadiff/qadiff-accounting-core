@@ -162,7 +162,9 @@ def verify_literal_limits(core):
     expect_fraction(values["long"], Fraction(int(longest)))
     expect_fraction(values["negative"], Fraction(int(negative)))
     expect_fraction(values["sum"], Fraction(10 ** 100))
-    for token in ("9" * 1025, "-" + "9" * 1024):
+    # The length is checked before the conversion, whose time grows with the square of the digits: converting the
+    # last token first would exceed the 30-second timeout.
+    for token in ("9" * 1025, "-" + "9" * 1024, "9" * 4_000_000):
         expect_rejection(core.submit_json(request([dict(id="bad", tokens=[token])])), "EXPRESSION_NUMBER")
 
 
