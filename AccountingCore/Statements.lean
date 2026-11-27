@@ -219,19 +219,17 @@ def unitStatements (rows : List ClassifiedRow) (flows : Std.HashMap String CashT
     UnitStatements :=
   presentStatements u.id (rows.filter (·.row.key.unit == u.id)) (flows.getD u.id {})
 
-/-- Project statements from `rows`, which must be the `specifiedRows` of `input`. Then every balance
-sheet balances if the ledger is valid (`statementsFromRows_balanced`), and every cash flow summary
-reconciles (`statementsFromRows_reconciled`). -/
-def statementsFromRows (input : Input) (rows : List Row) (reporting : Reporting) :
+/-- Project statements from the trial balance of a valid ledger. Every balance sheet balances
+(`statementsFromRows_balanced`), and every cash flow summary reconciles (`statementsFromRows_reconciled`). -/
+def statementsFromRows (input : Input) (trial : TrialBalance input) (reporting : Reporting) :
     Except String StatementResult := do
   let kinds ← accountKinds reporting.accounts
-  let classified ← classifyRows kinds rows
+  let classified ← classifyRows kinds trial.rows
   let flows := unitTotals (← cashMoves input.entries kinds reporting.cashAllocations)
   pure { statements := input.units.map (unitStatements classified flows) }
 
 def calculateStatements (input : Input) (reporting : Reporting) : Except String StatementResult := do
-  validateLedger input
-  statementsFromRows input (specifiedRows input) reporting
+  statementsFromRows input (← trialBalance input) reporting
 
 private def orderSection (s : StatementSection) : StatementSection :=
   { s with lines := s.lines.mergeSort (fun a b => decide (a.account ≤ b.account)) }
@@ -324,21 +322,21 @@ private theorem classifyRows_ok {kinds : Std.HashMap String AccountKind} {rows :
   rfl
 
 /-- The steps of a successful projection. -/
-private theorem statementsFromRows_ok {i : Input} {rows : List Row} {r : Reporting} {s : StatementResult}
-    (h : statementsFromRows i rows r = .ok s) :
+private theorem statementsFromRows_ok {i : Input} {trial : TrialBalance i} {r : Reporting} {s : StatementResult}
+    (h : statementsFromRows i trial r = .ok s) :
     ∃ kinds moves, cashMoves i.entries kinds r.cashAllocations = .ok moves ∧
       s = { statements := i.units.map (unitStatements
-        (rows.map fun row => ⟨row, kinds.getD row.key.account .asset⟩) (unitTotals moves)) } := by
+        ((specifiedRows i).map fun row => ⟨row, kinds.getD row.key.account .asset⟩) (unitTotals moves)) } := by
   obtain ⟨kinds, -, h⟩ := bind_ok h
   obtain ⟨classified, classified_ok, h⟩ := bind_ok h
   obtain ⟨moves, moves_ok, h⟩ := bind_ok h
   cases h
-  exact ⟨kinds, moves, moves_ok, by rw [classifyRows_ok classified_ok]⟩
+  exact ⟨kinds, moves, moves_ok, by rw [classifyRows_ok classified_ok, trial.rows_eq]⟩
 
-/-- Every balance sheet projected from a validated ledger balances: assets equal liabilities plus
-total equity in each declared unit, for any account classification and cash allocation. -/
-theorem statementsFromRows_balanced {i : Input} {r : Reporting} {s : StatementResult}
-    (valid : validateLedger i = .ok ()) (h : statementsFromRows i (specifiedRows i) r = .ok s) :
+/-- Every balance sheet projected from the trial balance of a valid ledger balances: assets equal liabilities
+plus total equity in each declared unit, for any account classification and cash allocation. -/
+theorem statementsFromRows_balanced {i : Input} {trial : TrialBalance i} {r : Reporting} {s : StatementResult}
+    (h : statementsFromRows i trial r = .ok s) :
     ∀ st ∈ s.statements,
       st.balanceSheet.assets.total = st.balanceSheet.liabilities.total + st.balanceSheet.totalEquity := by
   obtain ⟨kinds, moves, -, rfl⟩ := statementsFromRows_ok h
@@ -349,7 +347,7 @@ theorem statementsFromRows_balanced {i : Input} {r : Reporting} {s : StatementRe
     ((unitTotals moves).getD u.id {})
   have zero : ((((specifiedRows i).map fun row => (⟨row, kinds.getD row.key.account .asset⟩ : ClassifiedRow)).filter
       (·.row.key.unit == u.id)).map (·.row.closing)).sum = 0 := by
-    rw [List.filter_map, List.map_map]; exact (validated_trial_balance valid hu).1
+    rw [List.filter_map, List.map_map]; exact (validated_trial_balance trial.valid hu).1
   simp only [unitStatements] at residual ⊢
   omega
 
@@ -557,11 +555,11 @@ private theorem cash_rows_movement (i : Input) (kinds : Std.HashMap String Accou
         by_cases hu : p.key.unit = u <;> by_cases hc : isCashPosting kinds p <;>
           simp_all [select, cashAmount, isCashPosting]
 
-/-- Every cash flow summary projected from the ledger's rows reconciles: in each declared unit, opening
-cash plus the net change from the three activities equals closing cash, for any classification and any
+/-- Every cash flow summary projected from the trial balance of a valid ledger reconciles: in each declared unit,
+opening cash plus the net change from the three activities equals closing cash, for any classification and any
 cash allocation that the checks accept. -/
-theorem statementsFromRows_reconciled {i : Input} {r : Reporting} {s : StatementResult}
-    (h : statementsFromRows i (specifiedRows i) r = .ok s) :
+theorem statementsFromRows_reconciled {i : Input} {trial : TrialBalance i} {r : Reporting} {s : StatementResult}
+    (h : statementsFromRows i trial r = .ok s) :
     ∀ st ∈ s.statements, st.cashFlow.openingCash + st.cashFlow.netChange = st.cashFlow.closingCash := by
   obtain ⟨kinds, moves, moves_ok, rfl⟩ := statementsFromRows_ok h
   intro st hst
@@ -576,8 +574,8 @@ theorem calculateStatements_balanced {i : Input} {r : Reporting} {s : StatementR
     (h : calculateStatements i r = .ok s) :
     ∀ st ∈ s.statements,
       st.balanceSheet.assets.total = st.balanceSheet.liabilities.total + st.balanceSheet.totalEquity := by
-  obtain ⟨_, valid, h⟩ := bind_ok h
-  exact statementsFromRows_balanced valid h
+  obtain ⟨_, -, h⟩ := bind_ok h
+  exact statementsFromRows_balanced h
 
 /-- Every cash flow summary returned by `calculateStatements` reconciles. -/
 theorem calculateStatements_reconciled {i : Input} {r : Reporting} {s : StatementResult}

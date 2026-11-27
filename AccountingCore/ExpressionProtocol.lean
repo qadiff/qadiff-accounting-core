@@ -47,12 +47,12 @@ private def ledgerLookup (j : Json) : Except String (String → Option Rat) := d
   fields j ["input", "reporting", "unit"]
   let input ← readField j "input" parseInput
   let unit ← readField j "unit" identifier
-  let rows ← checkedRows input
-  let result ← statementsFromRows input rows (← readField j "reporting" parseReporting)
+  let trial ← checkedTrialBalance input
+  let result ← statementsFromRows input trial (← readField j "reporting" parseReporting)
   ensureStatementAmounts result
   let some statement := result.statements.find? (·.unit == unit)
     | throw "EXPRESSION_UNIT: the unit is not declared in the ledger"
-  return (ledgerValues (rows.filter (·.key.unit == unit)) statement).get?
+  return (ledgerValues (trial.rows.filter (·.key.unit == unit)) statement).get?
 
 def handleExpressions (j : Json) : Except String Json := do
   fieldsAmong j ["protocolVersion", "operation", "expressions"] ["ledger"]

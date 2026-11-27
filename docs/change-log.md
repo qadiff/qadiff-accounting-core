@@ -1,5 +1,13 @@
 # Change log
 
+## Statements only from a proved trial balance — 2026-11-27
+
+- `statementsFromRows` takes a `TrialBalance` instead of a list of rows. Its fields prove that the rows are `specifiedRows` of a ledger that passed `validateLedger`, and `trialBalance` computes one in one pass.
+  - Before, a Lean caller could pass rows that the ledger did not contain. An empty ledger with a cash row of 1 gave assets 1, liabilities 0 and equity 0, and a cash flow from 0 to 1 with no change. That call no longer compiles.
+  - `statementsFromRows_balanced` and `statementsFromRows_reconciled` now hold for every call without assumptions. `Protocol.checked_statements_balanced`, `Protocol.checked_statements_reconciled` and `Protocol.checkedRows_ok` are removed, so 98 theorems are audited.
+  - The protocol's admission `checkedRows` becomes `checkedTrialBalance` and returns the same rows with their proof. `calculateStatements` uses the one-pass trial balance, which `indexedRows_eq` proves equal to `specifiedRows`.
+  - JSON requests and responses are unchanged.
+
 ## Bounded JSON numbers and expression literals — 2026-11-26
 
 - Reject a JSON number with more than 1024 characters, or with an exponent of more than two digits, with `LIMIT` before reading it. Lean's JSON parser reads a number in time quadratic in its digits and builds `10 ^ exponent`.

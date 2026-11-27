@@ -67,9 +67,6 @@ import AccountingCore.Protocol
 #print axioms AccountingCore.nodup_eraseDups
 #print axioms AccountingCore.worksheetViews_eq
 #print axioms AccountingCore.Protocol.checked_worksheet_views
-#print axioms AccountingCore.Protocol.checkedRows_ok
-#print axioms AccountingCore.Protocol.checked_statements_balanced
-#print axioms AccountingCore.Protocol.checked_statements_reconciled
 #print axioms AccountingCore.Protocol.closeLedger_ok
 #print axioms AccountingCore.Protocol.closed_rows_clear
 #print axioms AccountingCore.share_zero

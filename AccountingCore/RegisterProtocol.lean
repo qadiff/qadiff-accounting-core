@@ -235,7 +235,7 @@ def calculateRegister (request : RegisterRequest) : Except String RegisterOutcom
   validateRegister request
   let (movements, balances, proposed, controls) ← runRegister request.unit.id request.kind
   let input := proposed.input request.unit
-  let rows ← checkedRows input
+  let rows := (← checkedTrialBalance input).rows
   return { movements, balances, input, rows,
            controls := controls.map fun (account, detail) => (account, detail, closingBalance rows ⟨account, request.unit.id⟩) }
 
@@ -281,11 +281,11 @@ private theorem offset_outside {α κ} [BEq κ] [LawfulBEq κ] {events : List α
 /-- Each control account's closing balance in the trial balance of the proposed ledger equals the
 register's detail total. -/
 private theorem runRegister_reconciles {request : RegisterRequest}
-    {result : Json × Json × ProposedLedger × List (String × Int)} {rows : List Row}
+    {result : Json × Json × ProposedLedger × List (String × Int)}
     (valid : validateRegister request = .ok ()) (run : runRegister request.unit.id request.kind = .ok result)
-    (checked : checkedRows (result.2.2.1.input request.unit) = .ok rows) :
-    ∀ c ∈ result.2.2.2, closingBalance rows ⟨c.1, request.unit.id⟩ = c.2 := by
-  obtain ⟨-, rfl⟩ := checkedRows_ok checked
+    (trial : TrialBalance (result.2.2.1.input request.unit)) :
+    ∀ c ∈ result.2.2.2, closingBalance trial.rows ⟨c.1, request.unit.id⟩ = c.2 := by
+  rw [trial.rows_eq]
   have ⟨nodup, outside⟩ := separateAccounts_ok (validateRegister_separate valid)
   intro c hc
   rw [closingBalance_specifiedRows]
@@ -337,10 +337,10 @@ theorem calculateRegister_reconciles {request : RegisterRequest} {outcome : Regi
     (h : calculateRegister request = .ok outcome) : ∀ c ∈ outcome.controls, c.2.2 = c.2.1 := by
   obtain ⟨⟨⟩, valid, h⟩ := bind_ok h
   obtain ⟨result, run, h⟩ := bind_ok h
-  obtain ⟨rows, checked, h⟩ := bind_ok h
+  obtain ⟨trial, -, h⟩ := bind_ok h
   cases h
   intro c hc
   obtain ⟨control, member, rfl⟩ := List.mem_map.mp hc
-  exact runRegister_reconciles valid run checked control member
+  exact runRegister_reconciles valid run trial control member
 
 end AccountingCore.Protocol

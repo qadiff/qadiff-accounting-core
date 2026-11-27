@@ -53,8 +53,9 @@ def handleWorksheet (j : Json) : Except String Json := do
   let adjustingIds := Std.HashSet.ofList adjusting
   ensure (adjustingIds.size == adjusting.length && adjusting.all fun id => input.entries.any (·.id == id))
     "ADJUSTING_ENTRIES: ids must be distinct entries of the input"
-  let rows ← checkedRows input
-  let statements ← statementsFromRows input rows reporting
+  let trial ← checkedTrialBalance input
+  let rows := trial.rows
+  let statements ← statementsFromRows input trial reporting
   let kinds := Std.HashMap.ofList (reporting.accounts.map fun a => (a.account, a.kind))
   let (worksheets, accountLines) := worksheetViews input rows adjustingIds.contains (kinds.getD · .asset)
     (statements.statements.map (·.unit))
@@ -72,11 +73,11 @@ def handleWorksheet (j : Json) : Except String Json := do
 /-- The lists `calculateWorksheet` builds its worksheets and account ledgers from are the reference views of
 the validated ledger, for any adjusting test, account kinds and units: `worksheetRows` for each unit and
 `ledgerLines` for each trial-balance row. -/
-theorem checked_worksheet_views {i : Input} {rows : List Row} (checked : checkedRows i = .ok rows)
+theorem checked_worksheet_views {i : Input} (trial : TrialBalance i)
     (adjusting : String → Bool) (kindOf : String → AccountKind) (units : List String) :
-    worksheetViews i rows adjusting kindOf units =
-      (units.map (worksheetRows i adjusting kindOf), rows.map fun row => ledgerLines row.key row.opening i.entries) := by
-  obtain ⟨-, rfl⟩ := checkedRows_ok checked
+    worksheetViews i trial.rows adjusting kindOf units =
+      (units.map (worksheetRows i adjusting kindOf), trial.rows.map fun row => ledgerLines row.key row.opening i.entries) := by
+  rw [trial.rows_eq]
   exact worksheetViews_eq i adjusting kindOf units
 
 /-- Every posting of the entries as nonnegative debit and credit columns, in entry and posting order. -/

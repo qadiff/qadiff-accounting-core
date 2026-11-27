@@ -65,13 +65,13 @@ def closeLedger (input : Input) (rule : ClosingRule) : Except String (List Entry
   ensure (distinct rule.temporaryAccounts) "DUPLICATE_CLOSING_ACCOUNT"
   ensure (!rule.temporaryAccounts.contains rule.clearingAccount) "CLOSING_ACCOUNT_OVERLAP"
   ensure (!input.entries.any (·.id == rule.entryId)) "DUPLICATE_ENTRY_ID"
-  let entries := closingEntries (← checkedRows input) rule
+  let entries := closingEntries (← checkedTrialBalance input).rows rule
   ensure (input.entries.length + entries.length ≤ maxEntries) "LIMIT: at most 1000 entries after closing"
-  let closed ← checkedRows { input with entries := input.entries ++ entries }
+  let closed ← checkedTrialBalance { input with entries := input.entries ++ entries }
   -- A transfer negates a balance, so a positive balance of 1024 digits needs 1025 characters.
   ensure (entries.all fun e => e.postings.all fun p => amountFits p.amount)
     "LIMIT_RESULT: closing transfer exceeds 1024 characters"
-  return (entries, closed)
+  return (entries, closed.rows)
 
 private def handleClosing (j : Json) (shouldCheck : Bool) : Except String Json := do
   fields j (["protocolVersion", "operation", "input", "closing"] ++ if shouldCheck then ["result"] else [])
@@ -122,10 +122,10 @@ private def handle (j : Json) (requestBytes : Nat) : Except String Json := do
   let resultFields := if shouldCheck then ["result"] else []
   fields j (["protocolVersion", "operation", "input"] ++ reportingFields ++ resultFields)
   let input ← readField j "input" parseInput
-  let rows ← checkedRows input
+  let trial ← checkedTrialBalance input
   if shouldReport then
     let reporting ← readField j "reporting" parseReporting
-    let statements ← statementsFromRows input rows reporting
+    let statements ← statementsFromRows input trial reporting
     ensureStatementAmounts statements
     if shouldCheck then
       let actual ← readField j "result" parseStatementResult
@@ -133,7 +133,7 @@ private def handle (j : Json) (requestBytes : Nat) : Except String Json := do
     else
       return envelope true [("result", statementResultJson statements)]
   else
-    let reference := resultFromRows rows
+    let reference := resultFromRows trial.rows
     if shouldCheck then
       let actual ← readField j "result" parseResult
       return checkResponse (checkAgainst reference actual) (fun _ => diagnostics reference actual)
@@ -141,21 +141,6 @@ private def handle (j : Json) (requestBytes : Nat) : Except String Json := do
       return envelope true [("result", resultJson reference)]
 
 /-! ## The executed paths satisfy the ledger theorems -/
-
-/-- Every balance sheet returned by `calculateStatements` and checked by `checkStatements` balances. -/
-theorem checked_statements_balanced {i : Input} {rows : List Row} {r : Reporting} {s : StatementResult}
-    (checked : checkedRows i = .ok rows) (h : statementsFromRows i rows r = .ok s) :
-    ∀ st ∈ s.statements,
-      st.balanceSheet.assets.total = st.balanceSheet.liabilities.total + st.balanceSheet.totalEquity := by
-  obtain ⟨valid, rfl⟩ := checkedRows_ok checked
-  exact statementsFromRows_balanced valid h
-
-/-- Every cash flow summary that `calculateStatements` returns and `checkStatements` uses as its reference reconciles. -/
-theorem checked_statements_reconciled {i : Input} {rows : List Row} {r : Reporting} {s : StatementResult}
-    (checked : checkedRows i = .ok rows) (h : statementsFromRows i rows r = .ok s) :
-    ∀ st ∈ s.statements, st.cashFlow.openingCash + st.cashFlow.netChange = st.cashFlow.closingCash := by
-  obtain ⟨-, rfl⟩ := checkedRows_ok checked
-  exact statementsFromRows_reconciled h
 
 /-- A successful closing operation separates the clearing account and returns the closing entry
 and trial balance of `closedInput`. -/
@@ -166,13 +151,13 @@ theorem closeLedger_ok {input : Input} {rule : ClosingRule} {entries : List Entr
   obtain ⟨-, h⟩ := ensure_bind_ok h
   obtain ⟨separate, h⟩ := ensure_bind_ok h
   obtain ⟨-, h⟩ := ensure_bind_ok h
-  obtain ⟨_, checked, h⟩ := bind_ok h
-  obtain ⟨-, rfl⟩ := checkedRows_ok checked
+  obtain ⟨trial, -, h⟩ := bind_ok h
   obtain ⟨-, h⟩ := ensure_bind_ok h
-  obtain ⟨_, expanded, h⟩ := bind_ok h
+  obtain ⟨closed, -, h⟩ := bind_ok h
   obtain ⟨-, h⟩ := ensure_bind_ok h
   cases h
-  exact ⟨by simpa [List.contains_iff_mem] using separate, rfl, (checkedRows_ok expanded).2⟩
+  obtain ⟨_, -, rfl⟩ := trial
+  exact ⟨by simpa [List.contains_iff_mem] using separate, rfl, closed.rows_eq⟩
 
 /-- After a successful closing operation every selected account has a zero post-closing balance. -/
 theorem closed_rows_clear {input : Input} {rule : ClosingRule} {entries : List Entry} {closed : List Row}

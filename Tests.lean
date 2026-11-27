@@ -36,8 +36,7 @@ private def sampleReporting : Reporting :=
     s.cashFlow.closingCash == 130
   | _ => false
 
-#guard (calculateStatements sample sampleReporting).toOption ==
-  (statementsFromRows sample (specifiedRows sample) sampleReporting).toOption
+#guard (trialBalance sample).toOption.map (·.rows) == some (specifiedRows sample)
 
 #guard match calculateStatements { sample with entries := [⟨"sale-1", [⟨cash, 30⟩]⟩] } sampleReporting with
   | .error message => message == "UNBALANCED_ENTRY:sale-1:JPY"

@@ -1,5 +1,11 @@
 # Scope and decisions
 
+## 2026-11-27 Statements from a proved trial balance
+
+- Make the rows that statements are projected from carry their proof, instead of restoring the balance and reconciliation checks removed on 2026-11-25. With a check, a wrong call would still compile and fail only when it runs; with the type it cannot be written. The JSON operations already passed the trial balance, so their responses stay the same, and the protocol needs no theorems of its own for them.
+- Parameterize the type by the ledger, `TrialBalance input`, and pass the ledger beside it. The call sites keep their shape, and the trial balance of one ledger cannot be passed with another.
+- Leave the building blocks that take rows as they are, such as `presentStatements`, `worksheetViews`, `closingEntries`, `closingBalance` and `ledgerValues`. Their theorems describe what they return for the rows they are given, or for the trial balance, and the operations pass them only trial-balance rows.
+
 ## 2026-11-26 Bounded JSON numbers
 
 - Bound each JSON number in Core's strict parser, where a number starts, and leave Lean's own parser to read it. The check looks ahead without consuming input, so Lean's grammar and error messages stay unchanged for every other request. A pre-scan of the raw text would have had to find strings and escapes itself.

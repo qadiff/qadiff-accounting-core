@@ -30,12 +30,11 @@ def parseInput (j : Json) : Except String Input := do
          entries := ← readList j "entries" maxEntries parseEntry }
 
 /-- Ledger and statement operations use the same admission rules and trial balance. -/
-def checkedRows (i : Input) : Except String (List Row) := do
-  validateLedger i
-  let rows := indexedRows i
-  ensure (rows.all fun r => [r.opening, r.debit, r.credit, r.closing].all amountFits)
+def checkedTrialBalance (i : Input) : Except String (TrialBalance i) := do
+  let trial ← trialBalance i
+  ensure (trial.rows.all fun r => [r.opening, r.debit, r.credit, r.closing].all amountFits)
     "LIMIT_RESULT: aggregate amount exceeds 1024 characters"
-  pure rows
+  pure trial
 
 def parseRow (j : Json) : Except String Row := do
   fields j ["account", "unit", "opening", "debit", "credit", "closing"]
@@ -61,12 +60,5 @@ def resultJson (r : Result) : Json := Json.mkObj
 
 def entryJson (entry : Entry) : Json := Json.mkObj
   [("id", toJson entry.id), ("postings", toJson (entry.postings.map postingJson))]
-
-theorem checkedRows_ok {i : Input} {rows : List Row} (h : checkedRows i = .ok rows) :
-    validateLedger i = .ok () ∧ rows = specifiedRows i := by
-  obtain ⟨_, valid, h⟩ := bind_ok h
-  obtain ⟨-, h⟩ := ensure_bind_ok h
-  cases h
-  exact ⟨valid, indexedRows_eq i⟩
 
 end AccountingCore.Protocol

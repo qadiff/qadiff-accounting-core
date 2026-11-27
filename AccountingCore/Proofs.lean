@@ -292,4 +292,17 @@ theorem indexedRows_eq (i : Input) : indexedRows i = specifiedRows i := by
   intro k _
   simp only [rowFrom, sumByKey_getD, turnover_eq_sums, net_eq_sum]
 
+/-- The trial balance of a ledger that passed `validateLedger`. Its fields carry the proofs, so its rows are
+always `specifiedRows` of a valid ledger, however a caller obtained them. -/
+structure TrialBalance (i : Input) where
+  rows : List Row
+  valid : validateLedger i = .ok ()
+  rows_eq : rows = specifiedRows i
+
+/-- The one-pass trial balance of `i`, if `i` is a valid ledger. -/
+def trialBalance (i : Input) : Except String (TrialBalance i) :=
+  match valid : validateLedger i with
+  | .ok () => .ok ⟨indexedRows i, valid, indexedRows_eq i⟩
+  | .error message => .error message
+
 end AccountingCore
