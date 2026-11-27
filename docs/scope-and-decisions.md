@@ -1,5 +1,9 @@
 # Scope and decisions
 
+## 2026-11-27 Literal tokens in the expression schema
+
+- State Core's literal rule in the schema as a pattern on the value-name branch, so the schema refuses the literal tokens that Core refuses and still accepts every value name that Core accepts. Operators need no case of their own: `+` and `-` alone are not literals.
+
 ## 2026-11-27 Statements from a proved trial balance
 
 - Make the rows that statements are projected from carry their proof, instead of restoring the balance and reconciliation checks removed on 2026-11-25. With a check, a wrong call would still compile and fail only when it runs; with the type it cannot be written. The JSON operations already passed the trial balance, so their responses stay the same, and the protocol needs no theorems of its own for them.

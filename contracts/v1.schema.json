@@ -1459,7 +1459,9 @@
         {
           "type": "string",
           "minLength": 1,
-          "maxLength": 256
+          "maxLength": 256,
+          "pattern": "^(?![0-9]|[+-][\\s\\S])",
+          "$comment": "An operator or a value name. A token that starts with a digit, or with a sign followed by more characters, is a literal and must be an amount (EXPRESSION_NUMBER)."
         }
       ]
     },

@@ -176,6 +176,10 @@ def verify_expressions(core, validator):
         (dict(plain, expressions=[{"id": "e", "tokens": ["-" + "9" * 1023]}]), True),
         (dict(plain, expressions=[{"id": "e", "tokens": ["9" * 1025]}]), False),
         (dict(plain, expressions=[{"id": "e", "tokens": ["9" * 300 + "\n"]}]), False),
+        # A token that starts with a digit, or with a sign and more characters, must be a canonical integer.
+        *((dict(plain, expressions=[{"id": "e", "tokens": [token]}]), False)
+          for token in ("01", "+1", "-0", "3.5", "1e3", "-x", "+\n")),
+        (dict(plain, expressions=[{"id": "e", "tokens": ["-12", "3", "-"]}]), True),
         (dict(plain, expressions=[{"id": "e", "tokens": ["1"], "rounding": {"mode": "floor", "scale": 19}}]), False),
         (dict(plain, expressions=[{"id": " e", "tokens": ["1"]}]), False),
         (dict(plain, ledger={"input": example["ledger"]["input"], "unit": "JPY"}), False),
