@@ -1,5 +1,10 @@
 # Change log
 
+## Entry aggregation and the differential accounting equation — 2026-11-27
+
+- Prove the per-unit empty-list, concatenation, permutation and complementary-partition laws for `entryTotals`, and prove that equal debit and credit totals are equivalent to a zero signed posting total.
+- Add `entryBalanceSheetChange` and prove its residual equals the signed posting total in the selected unit. An entry that balances in that unit moves assets by the same amount as liabilities plus total equity, including the entry's net income.
+
 ## Literal tokens in the expression schema — 2026-11-27
 
 - The schema's `expressionToken` refuses a token that starts with a digit, or with a sign followed by more characters, unless it is an amount, as Core does with `EXPRESSION_NUMBER`. Before, `01`, `+1`, `-0`, `3.5` and `+` followed by a line break passed the schema and failed in Core.

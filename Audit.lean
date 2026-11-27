@@ -16,6 +16,8 @@ import AccountingCore.Protocol
 #print axioms AccountingCore.checker_sound
 #print axioms AccountingCore.checker_complete
 #print axioms AccountingCore.statement_balance_sheet_residual
+#print axioms AccountingCore.entry_balance_sheet_residual
+#print axioms AccountingCore.balanced_entry_preserves_accounting_equation
 #print axioms AccountingCore.statement_profit_links_to_equity
 #print axioms AccountingCore.statement_cash_links_to_balance_sheet
 #print axioms AccountingCore.statement_cash_flow_reconciles
@@ -94,6 +96,11 @@ import AccountingCore.Protocol
 #print axioms AccountingCore.evaluate_postfix
 #print axioms AccountingCore.sides_spec
 #print axioms AccountingCore.entryTotals_balance
+#print axioms AccountingCore.entryTotals_balanced_iff
+#print axioms AccountingCore.entryTotals_nil
+#print axioms AccountingCore.entryTotals_append
+#print axioms AccountingCore.entryTotals_perm
+#print axioms AccountingCore.entryTotals_partition
 #print axioms AccountingCore.ledgerLines_end
 #print axioms AccountingCore.worksheetRow_columns
 #print axioms AccountingCore.worksheet_balanced

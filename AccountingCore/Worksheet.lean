@@ -29,6 +29,40 @@ theorem entryTotals_balance (entry : Entry) (unit : String) :
   | nil => rfl
   | cons a as ih => simp only [List.map_cons, List.sum_cons]; split <;> split <;> omega
 
+theorem entryTotals_balanced_iff (entry : Entry) (unit : String) :
+    (entryTotals entry unit).1 = (entryTotals entry unit).2 ↔ unitTotal entry.postings unit = 0 := by
+  rw [← entryTotals_balance]
+  omega
+
+theorem entryTotals_nil (id unit : String) : entryTotals ⟨id, []⟩ unit = (0, 0) := rfl
+
+/-- Combining posting lists adds their debit and credit totals in the selected unit. -/
+theorem entryTotals_append (left right : Entry) (unit : String) :
+    entryTotals { left with postings := left.postings ++ right.postings } unit =
+      ((entryTotals left unit).1 + (entryTotals right unit).1,
+       (entryTotals left unit).2 + (entryTotals right unit).2) := by
+  simp [entryTotals, List.sum_append]
+
+private theorem intSum_perm {a b : List Int} (h : a.Perm b) : a.sum = b.sum := by
+  rw [List.sum_eq_foldl, List.sum_eq_foldl]
+  exact h.foldl_eq' (fun _ _ _ _ _ => by omega) 0
+
+/-- Reordering an entry's postings preserves both totals and counts every posting. -/
+theorem entryTotals_perm {left right : Entry} (unit : String) (h : left.postings.Perm right.postings) :
+    entryTotals left unit = entryTotals right unit := by
+  have amounts := (h.filter (·.key.unit == unit)).map (·.amount)
+  exact Prod.ext (intSum_perm (amounts.map fun a => if 0 < a then a else 0))
+    (intSum_perm (amounts.map fun a => if a < 0 then -a else 0))
+
+/-- The totals of complementary subsets add up to the entry's totals. -/
+theorem entryTotals_partition (entry : Entry) (unit : String) (select : Posting → Bool) :
+    let left := entryTotals { entry with postings := entry.postings.filter select } unit
+    let right := entryTotals { entry with postings := entry.postings.filter fun p => !select p } unit
+    (left.1 + right.1, left.2 + right.2) = entryTotals entry unit := by
+  dsimp only
+  rw [← entryTotals_append]
+  exact entryTotals_perm unit (List.filter_append_perm select entry.postings)
+
 /-! ## Account ledgers -/
 
 structure LedgerLine where

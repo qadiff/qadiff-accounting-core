@@ -1,5 +1,10 @@
 # Scope and decisions
 
+## 2026-11-27 Entry aggregation and the differential accounting equation
+
+- Prove the aggregation laws on the existing signed-minor-unit `entryTotals` function that the worksheet uses. Ledger validation establishes per-unit balance for every admitted entry. Draft totals also support unbalanced entries. [Pacioli aggregation laws](https://github.com/agpalindrome/pacioli/blob/main/Pacioli/Aggregation.lean)
+- Use the statement projection with a zero opening and one entry to express that entry's classified movements. The proof composes the trial-balance closing-total theorem and the statement residual theorem. It uses the caller's classification and includes revenue and expenses in the change in total equity. [Pacioli differential accounting equation](https://github.com/agpalindrome/pacioli/blob/main/Pacioli/Classification.lean)
+
 ## 2026-11-27 Literal tokens in the expression schema
 
 - State Core's literal rule in the schema as a pattern on the value-name branch, so the schema refuses the literal tokens that Core refuses and still accepts every value name that Core accepts. Operators need no case of their own: `+` and `-` alone are not literals.

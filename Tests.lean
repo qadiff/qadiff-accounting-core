@@ -42,6 +42,22 @@ private def sampleReporting : Reporting :=
   | .error message => message == "UNBALANCED_ENTRY:sale-1:JPY"
   | .ok _ => false
 
+#guard
+  let entry : Entry :=
+    ⟨"movements", [⟨cash, 30⟩, ⟨cash, 5⟩, ⟨sales, -35⟩, ⟨⟨"depreciation", "JPY"⟩, 7⟩,
+      ⟨⟨"accumulated-depreciation", "JPY"⟩, -7⟩, ⟨⟨"cash", "USD"⟩, 100⟩, ⟨⟨"loan", "USD"⟩, -100⟩]⟩
+  let kindOf : String → AccountKind
+    | "cash" => .cash
+    | "sales" => .revenue
+    | "depreciation" => .expense
+    | "loan" => .liability
+    | _ => .asset
+  let jpy := entryBalanceSheetChange entry ⟨"JPY", 0⟩ kindOf
+  let usd := entryBalanceSheetChange entry ⟨"USD", 2⟩ kindOf
+  (jpy.assets.total, jpy.liabilities.total, jpy.equity.total, jpy.totalEquity, jpy.periodNetIncome,
+    jpy.cashAndEquivalents) == (28, 0, 0, 28, 28, 35) &&
+  (usd.assets.total, usd.liabilities.total, usd.totalEquity) == (100, 100, 0)
+
 private def rateExample : RateInput := ⟨12320, 0, 212345, 10000000, ⟨.halfAwayFromZero, 4⟩⟩
 #guard (calculateRate rateExample).amount == 2616090
 #guard checkRate rateExample ⟨2616090, 4, 2616090400, 10000000⟩

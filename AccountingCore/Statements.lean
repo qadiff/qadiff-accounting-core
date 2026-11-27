@@ -219,6 +219,13 @@ def unitStatements (rows : List ClassifiedRow) (flows : Std.HashMap String CashT
     UnitStatements :=
   presentStatements u.id (rows.filter (·.row.key.unit == u.id)) (flows.getD u.id {})
 
+/-- A single entry's balance-sheet movements in one unit under the caller's classification.
+Projecting it from zero opening makes `totalEquity` include the entry's net income. -/
+def entryBalanceSheetChange (entry : Entry) (unit : UnitDef) (kindOf : String → AccountKind) : BalanceSheet :=
+  let input : Input := ⟨[unit], [], [entry]⟩
+  let rows := (indexedRows input).map fun row => ⟨row, kindOf row.key.account⟩
+  (unitStatements rows {} unit).balanceSheet
+
 /-- Project statements from the trial balance of a valid ledger. Every balance sheet balances
 (`statementsFromRows_balanced`), and every cash flow summary reconciles (`statementsFromRows_reconciled`). -/
 def statementsFromRows (input : Input) (trial : TrialBalance input) (reporting : Reporting) :
@@ -281,6 +288,26 @@ theorem statement_balance_sheet_residual (unit : String) (rows : List Classified
     cases kind <;>
       simp [presentStatements, section_total_cons, subtotal, isAsset, isIncome, isKind, periodMovement] at ih ⊢ <;>
       omega
+
+/-- For any entry, the difference between its asset movement and its liability and total equity movements
+is its signed posting total in the selected unit. -/
+theorem entry_balance_sheet_residual (entry : Entry) (unit : UnitDef) (kindOf : String → AccountKind) :
+    let movement := entryBalanceSheetChange entry unit kindOf
+    movement.assets.total - movement.liabilities.total - movement.totalEquity = unitTotal entry.postings unit.id := by
+  simp only [entryBalanceSheetChange, unitStatements, indexedRows_eq]
+  rw [statement_balance_sheet_residual]
+  simp only [List.filter_map, List.map_map, Function.comp_def]
+  simpa only [movements, List.flatMap_cons, List.flatMap_nil, List.append_nil, List.nil_append] using
+    trial_balance_closing ⟨[unit], [], [entry]⟩ unit.id
+
+/-- A balanced entry moves assets by the same amount as liabilities plus total equity, in that unit. -/
+theorem balanced_entry_preserves_accounting_equation (entry : Entry) (unit : UnitDef)
+    (kindOf : String → AccountKind) (balanced : unitTotal entry.postings unit.id = 0) :
+    let movement := entryBalanceSheetChange entry unit kindOf
+    movement.assets.total = movement.liabilities.total + movement.totalEquity := by
+  have residual := entry_balance_sheet_residual entry unit kindOf
+  dsimp only at residual ⊢
+  omega
 
 theorem statement_profit_links_to_equity (unit : String) (rows : List ClassifiedRow)
     (flows : CashTotals) :

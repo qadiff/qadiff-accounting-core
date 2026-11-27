@@ -2,6 +2,12 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-27 · Entry aggregation and the differential accounting equation
+
+- `lake build`, `lake exe core-tests`, and the standard-axiom audit of all 105 theorems passed. `lake env leanchecker --fresh` passed for both `AccountingCore` and `AccountingCore.Protocol`.
+- The new Lean example groups two cash postings in JPY and projects sales and accumulated depreciation into the same entry's balance-sheet movements. The JPY totals include 35 cash, 28 assets, and 28 total equity from net income. The same entry's USD loan moves assets and liabilities by 100 each.
+- All Core Python suites passed, including schema conformance with 14 examples and 147 boundary cases. The existing C# demo with `--statements` passed against the rebuilt Core.
+
 ## 2026-11-27 · Statements from a proved trial balance, and literal tokens in the schema
 
 - With Core 87fe3a8, these all passed in 313 s as part of the companion project's `npm run verify:all` (Tools ba28e21, companion project b8aad26):

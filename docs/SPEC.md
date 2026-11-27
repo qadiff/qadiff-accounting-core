@@ -112,6 +112,8 @@ The balance sheet's income lines are part of the reported equity calculation. No
 
 The CS is a direct-cash summary at the net activity level. Formal direct-method presentations can require gross receipt and payment detail. The caller defines classification, reporting presentation and any currency translation or consolidation. [IAS 7 overview](https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows/)
 
+In Lean, `entryBalanceSheetChange` projects a single entry in a selected unit from zero opening, using the same trial-balance and statement calculations. Its movements include the effect of revenue and expenses in `totalEquity`. The difference `Δassets - Δliabilities - ΔtotalEquity` equals that unit's signed posting total. When the entry balances in that unit, `Δassets = Δliabilities + ΔtotalEquity` for any supplied account classification. See G35 in [the guarantees](guarantees.md).
+
 ### Wire usage and verification
 
 Send `{protocolVersion:1, operation:"calculateStatements", input, reporting}`. A successful response has `{protocolVersion:1, ok:true, result}`. To check a candidate, send `{protocolVersion:1, operation:"checkStatements", input, reporting, result}`. The result can be from Core or an independent implementation. The check returns the same verdict envelope as `check` and compares every account line, subtotal and linked total. Ordering of units and lines is ignored while multiplicity is preserved.
@@ -225,6 +227,8 @@ These operations return bookkeeping views that applications would otherwise comp
 - `entryTotals`: each entry's `debit` and `credit` in each unit it uses, and whether they are `balanced`.
 
 Lean proves that each row's trial balance plus adjustments equals its adjusted balance, that the totals of each column pair agree for a validated ledger, and that an account ledger ends at its opening plus its net movement. The worksheet columns and account ledgers are computed in one pass over the postings; `worksheetOf_eq` and `runningLines_entryTurnovers` prove that they equal the per-account definitions these theorems describe.
+
+The per-unit `entryTotals` function has zero totals on an empty list, adds the totals of concatenated lists and complementary partitions, and preserves the totals under reordering. Lean proves that its debit and credit totals agree exactly when the signed posting total is zero in that unit. See G34 in [the guarantees](guarantees.md).
 
 **`calculateEntryTotals`** takes `{units, entries}` with the §2 unit and entry shapes and returns `{totals, lines}`: `totals` in the `entryTotals` form, and `lines` with every posting, in entry and posting order, as `{entry, account, unit, debit, credit}` columns. Each line's columns are computed by `sides` from the posting's amount; Lean proves that they are nonnegative, differ by that amount and include a zero (`sides_spec`). The lines themselves, their string form and their pairing with the postings are checked by the Python suite, not proved. The entries need not balance, so an editor can show the totals of a draft; a host can pass other signed lists, such as a carry-forward, as an entry to show them as columns. Units must be declared and unique, and entry ids unique.
 
