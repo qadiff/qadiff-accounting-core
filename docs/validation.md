@@ -2,6 +2,19 @@
 
 Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
 
+## 2026-11-27 · Statements from a proved trial balance, and literal tokens in the schema
+
+- With Core 87fe3a8, these all passed in 313 s as part of the companion project's `npm run verify:all` (Tools ba28e21, companion project b8aad26):
+  - `lake build` and `lake exe core-tests`;
+  - the standard-axiom audit for the 98 theorems in `Audit.lean`;
+  - `lake env leanchecker --fresh` for `AccountingCore` and `AccountingCore.Protocol`;
+  - all Python suites and the schema check (14 examples, 147 boundary cases);
+  - the Tools builds with no warnings, the C# protocol regression and the demo, the typecheck, 28 unit tests and 475 Playwright tests.
+- The call from the review no longer compiles. Given an empty ledger and a cash row of 1 as a `List Row`, `statementsFromRows` fails with a type mismatch, because it needs a `TrialBalance`. Before, the call gave assets 1, liabilities 0 and equity 0, and closing cash 1 after opening cash 0 and no change. Through `trialBalance`, the same ledger gives a balance sheet and a cash flow of zeros.
+- Replaying every suite request (1333) against the binary of 26e3115 gave byte-for-byte the same responses. Unlike earlier replays, the three largest requests were sent to the reference binary too, since it already bounds JSON numbers.
+- The schema and Core agree on the new token cases. Both refuse `01`, `+1`, `-0`, `3.5`, `1e3`, `-x` and `+` followed by a line break, and both accept `-12 3 -`. Without the pattern the check fails at `01`; with `.` in place of `[\s\S]` it fails at `+` followed by a line break. A further 37 tokens sent to both showed no difference: operators alone, signs before spaces and line breaks, non-ASCII digits, astral characters, names of 256 and 257 characters, and literals of 1024 and 1025 digits.
+- In the companion project, the numeric grading test failed when the fixed amount in its fixture was changed to 141001.
+
 ## 2026-11-26 · Bounded JSON numbers and expression literals
 
 - With Core b742d06, these all passed in 309 s as part of the companion project's `npm run verify:all` (Tools 71c80cf, companion project e2c1854). `LAKE` named a wrapper called `lake-4.35`, and no `lake` was on PATH. The wrapper's log shows that the build, `core-tests`, the axiom audit and both kernel replays used it:
