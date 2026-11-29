@@ -1,5 +1,9 @@
 # Change log
 
+## Lean toolchain update — 2026-11-29
+
+- Update Lean and its bundled Init and Std libraries from 4.35.0 to 4.36.0.
+
 ## README calculation and checking demo — 2026-11-29
 
 - Add a 30-second demo of trial-balance and financial-statement calculation and checking with the Core JSON protocol and C# SDK.

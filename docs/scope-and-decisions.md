@@ -1,5 +1,9 @@
 # Scope and decisions
 
+## 2026-11-29 Lean toolchain update
+
+- Pin Lean 4.36.0 so local builds and CI use the same compiler, Init and Std.
+
 ## 2026-11-29 README calculation and checking demo
 
 - Show JSON v1 request excerpts alongside the corresponding C# SDK calls, using JPY figures and verdicts captured from running the companion example with Core. Use the same results in the English and Japanese versions. Keep the animated previews and MP4s in this repository and link them with relative paths.

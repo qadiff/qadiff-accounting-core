@@ -8,7 +8,7 @@ flowchart BT
   A[Accounting Tools: CLI / SDK / future apps] --> C[Accounting Core: Lean package + JSON binary]
   J[Japan policy adapter] --> A
   O[Other jurisdiction / company policy] --> A
-  C --> L[Lean 4.35.0 Init / Std]
+  C --> L[Lean 4.36.0 Init / Std]
 ```
 
 Core imports no application source or policy modules. Tools refers to a Core binary path during local development, not a project/source reference. Released consumers must pin a Core revision and artifact digest; the development sibling path is not a release dependency contract.

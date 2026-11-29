@@ -1,6 +1,11 @@
 # Executed validation
 
-Environment: macOS arm64, Lean 4.35.0. Local prototype 0.1.0.
+Environment: macOS arm64. Local prototype 0.1.0. Entries through 2026-11-27 used Lean 4.35.0.
+
+## 2026-11-29 · Lean 4.36.0
+
+- `lake build`, `lake exe core-tests` and the standard-axiom audit for 105 theorems passed. Both `AccountingCore` and `AccountingCore.Protocol` passed a fresh kernel replay with `lake env leanchecker --fresh`.
+- All Core Python suites passed, including schema conformance for 14 executable examples and 147 boundary cases with jsonschema 4.26.0. The C# protocol regression and the statements demo passed against the rebuilt Core with .NET SDK 10.0.404.
 
 ## 2026-11-27 · Entry aggregation and the differential accounting equation
 
