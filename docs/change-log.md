@@ -1,5 +1,11 @@
 # Change log
 
+## README calculation and checking demo — 2026-11-29
+
+- Add a 30-second demo of trial-balance and financial-statement calculation and checking with the Core JSON protocol and C# SDK.
+- Add a Japanese version in the Japanese guide and link to it from the English README.
+- Replay six captured SDK requests through Core and confirm matching responses, including both successful checks and the two one-yen mismatches.
+
 ## Entry aggregation and the differential accounting equation — 2026-11-27
 
 - Prove the per-unit empty-list, concatenation, permutation and complementary-partition laws for `entryTotals`, and prove that equal debit and credit totals are equivalent to a zero signed posting total.

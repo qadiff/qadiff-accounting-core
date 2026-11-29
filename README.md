@@ -4,6 +4,20 @@ Jurisdiction-neutral accounting arithmetic in Lean 4, with an executable referen
 
 [日本語ガイド](docs/README.ja.md) · [Specification](docs/SPEC.md) · [Guarantees and evidence](docs/guarantees.md) · [Architecture](docs/architecture.md) · [Policy hooks](docs/hooks.md) · [Release plan](docs/releasing.md)
 
+## Calculation and checking demo
+
+![Trial balance and financial statement calculation and checks in JSON v1 and C#](docs/media/calculate-and-check.gif)
+
+[Watch the 30-second MP4](docs/media/calculate-and-check.mp4) · [日本語版](docs/README.ja.md#計算と検算のデモ)
+
+The demo replays requests from the C# SDK through the Core executable. A one-yen edit to closing cash is flagged in both the trial balance and the cash flow summary. Try the [trial balance](examples/calculate.json), [mismatched trial balance](examples/check-wrong.json), and [financial statements](examples/calculate-statements.json) requests, or run the demo from the companion `qadiff-accounting-tools` repository.
+
+```sh
+dotnet run --project examples/CSharpDemo -- /absolute/path/to/accounting-core --statements
+```
+
+## Protocol and operations
+
 Two consumption modes share one versioned contract:
 
 1. Send an opening book and journal to `calculate`, and use the Lean result.

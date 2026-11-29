@@ -1,5 +1,9 @@
 # Scope and decisions
 
+## 2026-11-29 README calculation and checking demo
+
+- Show JSON v1 request excerpts alongside the corresponding C# SDK calls, using JPY figures and verdicts captured from running the companion example with Core. Use the same results in the English and Japanese versions. Keep the animated previews and MP4s in this repository and link them with relative paths.
+
 ## 2026-11-27 Entry aggregation and the differential accounting equation
 
 - Prove the aggregation laws on the existing signed-minor-unit `entryTotals` function that the worksheet uses. Ledger validation establishes per-unit balance for every admitted entry. Draft totals also support unbalanced entries. [Pacioli aggregation laws](https://github.com/agpalindrome/pacioli/blob/main/Pacioli/Aggregation.lean)

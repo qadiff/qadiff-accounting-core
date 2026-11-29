@@ -4,6 +4,22 @@
 
 科目別残高と繰越は `calculate`、PL・BS・CSの3表は `calculateStatements` で生成します。C#などの別実装で計算する場合は、同じ入力と候補結果を `check` または `checkStatements` に渡して照合できます。
 
+## 計算と検算のデモ
+
+![JSON v1とC# SDKで試算表・財務3表を計算し、期末現金の1円のずれを検出するデモ](media/calculate-and-check.ja.gif)
+
+[30秒のMP4を見る](media/calculate-and-check.ja.mp4) · [英語版](../README.md#calculation-and-checking-demo)
+
+C# SDKが送ったJSONをCoreに直接渡し、対応するAPI呼び出しと結果を並べています。試算表とキャッシュフローの集計で、期末現金を1円変えた候補が不一致になるところまで確認できます。 [試算表のJSON例](../examples/calculate.json) · [検算の不一致例](../examples/check-wrong.json) · [財務3表のJSON例](../examples/calculate-statements.json)
+
+`qadiff-accounting-tools` のルートから、Coreの実行ファイルの絶対パスを指定してC#のデモを実行できます。
+
+```sh
+dotnet run --project examples/CSharpDemo -- /absolute/path/to/accounting-core --statements
+```
+
+## 金額の計算と入力の範囲
+
 `calculateRate` は金額に分数で指定した率を掛け、選んだ桁数と丸め方式で結果を返します。`checkRate` で同じ入力に対する候補を照合できます。小数4桁を残す設定では第5位以降の端数を使って結果を決めます。 [計算例](../examples/calculate-rate.json) · [率と丸めの仕様](SPEC.md#9-exact-rate-application-and-rounding)
 
 JSONリクエストの上限は計算が16 MiB、入力と結果を一緒に送る検査が256 MiBです。
