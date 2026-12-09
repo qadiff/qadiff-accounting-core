@@ -1,5 +1,10 @@
 # Scope and decisions
 
+## 2026-12-09 Protocol dispatch and test references
+
+- Select the v1 operation before applying the calculation request limit. The dispatch table distinguishes calculation from checking, and a known calculation reaches its handler only after the 16 MiB limit.
+- Share the test-side exact Fraction rounding across rates, expressions, registers and cost-volume-profit. The oracle is based on the specification and uses Python's standard library. Fixed expected values still cover representative calculations.
+
 ## 2026-11-29 Lean toolchain update
 
 - Pin Lean 4.36.0 so local builds and CI use the same compiler, Init and Std.

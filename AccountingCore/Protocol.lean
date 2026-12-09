@@ -85,39 +85,7 @@ private def handleClosing (j : Json) (shouldCheck : Bool) : Except String Json :
   return envelope true [("result", Json.mkObj [("closingEntries", toJson (entries.map entryJson)),
     ("ledger", resultJson expected.ledger)])]
 
-private def handle (j : Json) (requestBytes : Nat) : Except String Json := do
-  let versionError := "PROTOCOL_VERSION: expected 1"
-  let version ← naturalUpTo (← j.getObjVal? "protocolVersion") protocolVersion versionError
-  ensure (version == protocolVersion) versionError
-  let operation ← (← j.getObjVal? "operation").getStr?
-  if operation == "calculateRate" || operation == "checkRate" then
-    unless operation == "checkRate" do
-      ensure (requestBytes ≤ maxCalculateRequestBytes) "LIMIT: calculateRate request exceeds 16 MiB"
-    return ← handleRate j (operation == "checkRate")
-  let byOperation : List (String × (Json → Except String Json)) :=
-    [("calculateWorksheet", handleWorksheet), ("calculateEntryTotals", handleEntryTotals),
-     ("calculateCostVolumeProfit", handleCostVolumeProfit)]
-  if let some (_, handler) := byOperation.find? (·.1 == operation) then
-    ensure (requestBytes ≤ maxCalculateRequestBytes) s!"LIMIT: {operation} request exceeds 16 MiB"
-    return envelope true [("result", ← handler j)]
-  if operation == "calculateExpressions" then
-    ensure (requestBytes ≤ maxCalculateRequestBytes) "LIMIT: calculateExpressions request exceeds 16 MiB"
-    return envelope true [("result", ← handleExpressions j)]
-  if operation == "calculateRegister" then
-    ensure (requestBytes ≤ maxCalculateRequestBytes) "LIMIT: calculateRegister request exceeds 16 MiB"
-    return envelope true [("result", ← handleRegister j)]
-  if operation == "calculateClosing" || operation == "checkClosing" then
-    unless operation == "checkClosing" do
-      ensure (requestBytes ≤ maxCalculateRequestBytes) "LIMIT: calculateClosing request exceeds 16 MiB"
-    return ← handleClosing j (operation == "checkClosing")
-  let (shouldCheck, shouldReport) ← match operation with
-    | "calculate" => pure (false, false)
-    | "check" => pure (true, false)
-    | "calculateStatements" => pure (false, true)
-    | "checkStatements" => pure (true, true)
-    | _ => throw "OPERATION: expected calculate, check, calculateStatements, checkStatements, calculateRate, checkRate, calculateClosing, checkClosing, calculateRegister, calculateExpressions, calculateWorksheet, calculateEntryTotals, or calculateCostVolumeProfit"
-  unless shouldCheck do
-    ensure (requestBytes ≤ maxCalculateRequestBytes) s!"LIMIT: {operation} request exceeds 16 MiB"
+private def handleLedger (j : Json) (shouldCheck shouldReport : Bool) : Except String Json := do
   let reportingFields := if shouldReport then ["reporting"] else []
   let resultFields := if shouldCheck then ["result"] else []
   fields j (["protocolVersion", "operation", "input"] ++ reportingFields ++ resultFields)
@@ -139,6 +107,33 @@ private def handle (j : Json) (requestBytes : Nat) : Except String Json := do
       return checkResponse (checkAgainst reference actual) (fun _ => diagnostics reference actual)
     else
       return envelope true [("result", resultJson reference)]
+
+private def calculationResponse (handler : Json → Except String Json) (j : Json) : Except String Json := do
+  return envelope true [("result", ← handler j)]
+
+private def handle (j : Json) (requestBytes : Nat) : Except String Json := do
+  let versionError := "PROTOCOL_VERSION: expected 1"
+  let version ← naturalUpTo (← j.getObjVal? "protocolVersion") protocolVersion versionError
+  ensure (version == protocolVersion) versionError
+  let operation ← (← j.getObjVal? "operation").getStr?
+  let (shouldCheck, handler) ← match operation with
+    | "calculate" => pure (false, fun request => handleLedger request false false)
+    | "check" => pure (true, fun request => handleLedger request true false)
+    | "calculateStatements" => pure (false, fun request => handleLedger request false true)
+    | "checkStatements" => pure (true, fun request => handleLedger request true true)
+    | "calculateRate" => pure (false, fun request => handleRate request false)
+    | "checkRate" => pure (true, fun request => handleRate request true)
+    | "calculateClosing" => pure (false, fun request => handleClosing request false)
+    | "checkClosing" => pure (true, fun request => handleClosing request true)
+    | "calculateRegister" => pure (false, calculationResponse handleRegister)
+    | "calculateExpressions" => pure (false, calculationResponse handleExpressions)
+    | "calculateWorksheet" => pure (false, calculationResponse handleWorksheet)
+    | "calculateEntryTotals" => pure (false, calculationResponse handleEntryTotals)
+    | "calculateCostVolumeProfit" => pure (false, calculationResponse handleCostVolumeProfit)
+    | _ => throw "OPERATION: expected calculate, check, calculateStatements, checkStatements, calculateRate, checkRate, calculateClosing, checkClosing, calculateRegister, calculateExpressions, calculateWorksheet, calculateEntryTotals, or calculateCostVolumeProfit"
+  unless shouldCheck do
+    ensure (requestBytes ≤ maxCalculateRequestBytes) s!"LIMIT: {operation} request exceeds 16 MiB"
+  handler j
 
 /-! ## The executed paths satisfy the ledger theorems -/
 

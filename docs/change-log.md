@@ -1,5 +1,11 @@
 # Change log
 
+## Protocol dispatch and rounding references — 2026-12-09
+
+- Centralize v1 operation dispatch and the calculation request limit. Exercise the limit and validation precedence for every calculation and checker operation.
+- Share the exact Fraction rounding oracle across four executable suites and compare expression amounts directly with that oracle.
+- The executable suites, JSON Schema checks, axiom audit and fresh kernel checks passed. Before-and-after binaries returned byte-identical responses for 80 requests covering the examples, validation errors and the 16 MiB boundary.
+
 ## Lean toolchain update — 2026-11-29
 
 - Update Lean and its bundled Init and Std libraries from 4.35.0 to 4.36.0.

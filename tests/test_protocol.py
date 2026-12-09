@@ -121,7 +121,7 @@ def verify_posting_budget(core):
     assert response["error"] == "LIMIT: at most 20000 postings including opening", response
 
 
-def verify_request_limits(core, sample):
+def verify_request_limits(core):
     # Reference amounts must also fit the wire representation used for input and checking.
     huge = "9" * 1023
     bounded = dict(units=[dict(id="TOK", scale=6)], opening=[], entries=[
@@ -146,9 +146,18 @@ def verify_request_limits(core, sample):
     assert len(json.dumps(dict(input=large, result=result), separators=(",", ":")).encode()) > limit
     check(core, large, result, valid=True)
 
-    payload = json.dumps(dict(protocolVersion=1, operation="calculate", input=sample))
-    response = core.submit(payload.ljust(limit + 1))
-    assert response["ok"] is False and response["error"] == "LIMIT: calculate request exceeds 16 MiB", response
+    # The dispatcher rejects an oversized calculation before validating its fields.
+    for operation in ("calculate", "calculateStatements", "calculateRate", "calculateClosing", "calculateRegister",
+                      "calculateExpressions", "calculateWorksheet", "calculateEntryTotals", "calculateCostVolumeProfit"):
+        payload = json.dumps(dict(protocolVersion=1, operation=operation))
+        response = core.submit(payload.ljust(limit + 1))
+        assert response["ok"] is False and response["error"] == f"LIMIT: {operation} request exceeds 16 MiB", response
+
+    # Checker requests and unknown operation names still reach their usual validation.
+    for operation, code in (("check", "FIELDS"), ("checkStatements", "FIELDS"), ("checkRate", "FIELDS"),
+                            ("checkClosing", "FIELDS"), ("unknown", "OPERATION")):
+        payload = json.dumps(dict(protocolVersion=1, operation=operation))
+        expect_rejection(core.submit(payload.ljust(limit + 1)), code)
 
 
 def verify_number_limits(core, sample):
@@ -241,7 +250,7 @@ def main():
     verify_result_comparison(core, sample, expected)
     verify_input_validation(core, sample, expected)
     verify_posting_budget(core)
-    verify_request_limits(core, sample)
+    verify_request_limits(core)
     verify_number_limits(core, sample)
     verify_duplicate_properties(core, sample, expected)
     verify_generated_books(core)

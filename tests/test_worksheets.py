@@ -10,10 +10,9 @@ import random
 from fractions import Fraction
 
 from core_process import CoreProcess, DEFAULT_BINARY, expect_rejection
-from test_rates import reference
+from rounding_reference import MODES, round_fraction
 
 INCOME_KINDS = ("revenue", "expense")
-MODES = ("floor", "ceiling", "towardZero", "awayFromZero", "halfAwayFromZero")
 
 
 # ----------------------------------------------------------------------------- independent model
@@ -148,9 +147,7 @@ def model_cvp(data):
     rows = [dict(quantity=q, sales=str(price * q), totalCost=str(fixed + variable * q),
                  profit=str(price * q - fixed - variable * q)) for q in range(top + 1)]
     maximum = max(price * top, fixed + variable * top)
-    whole = dict(mode=data["rounding"]["mode"], scale=0)
-    ticks = [reference(dict(amount=str(maximum * k), sourceScale=0, numerator="1", denominator="4",
-                            rounding=whole))["amount"] for k in range(5)]
+    ticks = [str(round_fraction(Fraction(maximum * k, 4), data["rounding"]["mode"])) for k in range(5)]
     expected = dict(rows=rows, maxAmount=str(maximum), ticks=ticks)
     if price > variable:
         quantity = Fraction(fixed, price - variable)
@@ -160,9 +157,8 @@ def model_cvp(data):
 
 
 def rounded_fraction(value, rule):
-    """Exact fraction in lowest terms (Fraction normalizes) with its rounded amount, like test_rates.reference."""
-    amount = reference(dict(amount=str(value.numerator), sourceScale=0, numerator="1",
-                            denominator=str(value.denominator), rounding=rule))["amount"]
+    """Exact fraction in lowest terms with its rounded amount."""
+    amount = str(round_fraction(value, rule["mode"], rule["scale"]))
     return dict(numerator=str(value.numerator), denominator=str(value.denominator), amount=amount, scale=rule["scale"])
 
 

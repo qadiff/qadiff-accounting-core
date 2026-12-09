@@ -6,7 +6,7 @@ import random
 from fractions import Fraction
 
 from core_process import CoreProcess, DEFAULT_BINARY, ROOT, expect_rejection
-from test_rates import reference
+from rounding_reference import MODES, round_fraction
 
 OPERATORS = {"+": lambda a, b: a + b, "-": lambda a, b: a - b, "*": lambda a, b: a * b, "/": lambda a, b: a / b,
              "max": max, "min": min}
@@ -120,19 +120,19 @@ def verify_ledger_values(core):
 
 def verify_rounding(core):
     rng = random.Random(7)
-    modes = ["floor", "ceiling", "towardZero", "awayFromZero", "halfAwayFromZero"]
     cases = []
     for index in range(150):
         numerator, denominator = rng.randint(-10 ** 9, 10 ** 9), rng.randint(1, 10 ** 6)
         cases.append(dict(id=f"q{index}", tokens=[str(numerator), str(denominator), "/"],
-                          rounding=dict(mode=modes[index % 5], scale=rng.choice([0, 2, 4, 18]))))
+                          rounding=dict(mode=MODES[index % len(MODES)], scale=rng.choice([0, 2, 4, 18]))))
     cases.append(dict(id="tie", tokens=["-125", "100", "/"], rounding=dict(mode="halfAwayFromZero", scale=1)))
     result = values_of(core, cases)
     for case in cases:
         numerator, denominator = (int(token) for token in case["tokens"][:2])
-        model = reference(dict(amount=str(numerator), sourceScale=0, numerator="1", denominator=str(denominator),
-                               rounding=case["rounding"]))
-        assert (result[case["id"]]["amount"], result[case["id"]]["scale"]) == (model["amount"], model["scale"]), case
+        rule = case["rounding"]
+        expected = (str(round_fraction(Fraction(numerator, denominator), rule["mode"], rule["scale"])), rule["scale"])
+        actual = result[case["id"]]
+        assert (actual["amount"], actual["scale"]) == expected, (case, actual, expected)
     assert result["tie"]["amount"] == "-13"
 
 

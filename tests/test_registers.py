@@ -6,32 +6,14 @@ import json
 import random
 import re
 from fractions import Fraction
-from math import ceil, floor
 
 from core_process import CoreProcess, DEFAULT_BINARY, ROOT, expect_rejection
-
-MODES = ("floor", "ceiling", "towardZero", "awayFromZero", "halfAwayFromZero")
+from rounding_reference import MODES, round_fraction
 
 
 # ---------------------------------------------------------------------------
 # Oracle (SPEC section 9 rounding and section 11 register rules)
 # ---------------------------------------------------------------------------
-
-def rnd(mode, x):
-    x = Fraction(x)
-    if mode == "floor":
-        return floor(x)
-    if mode == "ceiling":
-        return ceil(x)
-    if mode == "towardZero":
-        return floor(x) if x >= 0 else ceil(x)
-    if mode == "awayFromZero":
-        return ceil(x) if x >= 0 else floor(x)
-    if mode == "halfAwayFromZero":
-        magnitude = floor(abs(x) + Fraction(1, 2))
-        return magnitude if x >= 0 else -magnitude
-    raise AssertionError(mode)
-
 
 class Reject(Exception):
     def __init__(self, code, event):
@@ -155,7 +137,7 @@ def oracle_inventory(register):
     items = []
 
     def released(lot):
-        return rnd(mode, Fraction(lot[2] * lot[3], lot[1]))
+        return round_fraction(Fraction(lot[2] * lot[3], lot[1]), mode)
 
     def remaining(item):
         lots = stock[item]
@@ -233,7 +215,7 @@ def oracle_assets(register):
 
     def step(a, k):
         """Cumulative rounded depreciation after k periods of the current schedule."""
-        return rnd(mode, Fraction(a["base"] * k, a["span"])) if a["span"] else 0
+        return round_fraction(Fraction(a["base"] * k, a["span"]), mode) if a["span"] else 0
 
     for e in register["events"]:
         item = e["item"]
@@ -295,9 +277,9 @@ def oracle_assets(register):
             if cost > gross:
                 raise Reject("DISPOSAL_EXCEEDS_COST", e["id"])
             kept_gross = gross - cost
-            kept_residual = rnd(mode, Fraction(a["residual"] * kept_gross, gross))
+            kept_residual = round_fraction(Fraction(a["residual"] * kept_gross, gross), mode)
             removed_residual = a["residual"] - kept_residual
-            removed = rnd(mode, Fraction(a["accumulated"] * cost, gross))
+            removed = round_fraction(Fraction(a["accumulated"] * cost, gross), mode)
             low = max(0, a["accumulated"] + kept_residual - kept_gross)
             high = min(a["accumulated"], cost - removed_residual)
             removed = min(max(removed, low), high)

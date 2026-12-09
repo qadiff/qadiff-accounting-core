@@ -2,12 +2,9 @@
 """Compare the native rate operations with an independent exact Fraction model."""
 from fractions import Fraction
 from itertools import product
-from math import ceil, floor
 
 from core_process import CoreProcess, expect_rejection, expect_verdict
-
-
-MODES = ("floor", "ceiling", "towardZero", "awayFromZero", "halfAwayFromZero")
+from rounding_reference import MODES, round_fraction
 
 
 def rate_input(amount, source_scale, numerator, denominator, mode, scale):
@@ -24,15 +21,7 @@ def reference(data):
     numerator = int(data["amount"]) * int(data["numerator"])
     denominator = int(data["denominator"]) * 10 ** data["sourceScale"]
     scale = data["rounding"]["scale"]
-    target = Fraction(numerator * 10 ** scale, denominator)
-    sign = -1 if target < 0 else 1
-    rounded = {
-        "floor": floor(target),
-        "ceiling": ceil(target),
-        "towardZero": int(target),
-        "awayFromZero": sign * ceil(abs(target)),
-        "halfAwayFromZero": sign * floor(abs(target) + Fraction(1, 2)),
-    }[data["rounding"]["mode"]]
+    rounded = round_fraction(Fraction(numerator, denominator), data["rounding"]["mode"], scale)
     return {
         "amount": str(rounded), "scale": scale,
         "exactNumerator": str(numerator), "exactDenominator": str(denominator),
