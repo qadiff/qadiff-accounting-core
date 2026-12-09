@@ -1,5 +1,11 @@
 # Change log
 
+## Optional JSON parsing and schema test assertions — 2026-12-09
+
+- Reuse the optional-field reader for an expression ledger and a register's external balances.
+- Share schema and executable assertions across the boundary cases. Cover explicit JSON null for both optional fields alongside the cases where the fields are absent.
+- Lean build, axiom audit, fresh kernel checks and executable suites passed, including 149 schema boundary cases. Compared 32 examples and optional-field variants against the saved executable and obtained identical responses.
+
 ## Protocol dispatch and rounding references — 2026-12-09
 
 - Centralize v1 operation dispatch and the calculation request limit. Exercise the limit and validation precedence for every calculation and checker operation.

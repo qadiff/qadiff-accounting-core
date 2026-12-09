@@ -2,6 +2,7 @@
 """Validate the schema and executable examples; install requirements-dev.txt first."""
 import copy
 import json
+from functools import partial
 
 from jsonschema import Draft202012Validator
 
@@ -31,15 +32,21 @@ def verify_examples(core, validator):
             expect_verdict(core.submit_json(candidate), valid=True)
 
 
-def verify_boundaries(core, validator):
+def expect_admission(core, validator, request, expected, *, core_accepts=None):
+    # Preserve raw JSON number spellings when a case supplies the wire text directly.
+    raw = request if isinstance(request, str) else json.dumps(request)
+    assert validator.is_valid(json.loads(raw)) is expected, (raw, expected)
+    if core_accepts is None:
+        core_accepts = expected
+    response = core.submit(raw)
+    assert response["ok"] is core_accepts, (raw, core_accepts, response)
+
+
+def verify_boundaries(agree):
     base = json.loads((ROOT / "examples/calculate.json").read_text(encoding="utf-8"))
     candidate = copy.deepcopy(base)
     unit = candidate["input"]["units"][1]
     posting = candidate["input"]["opening"][0]
-
-    def agree(raw, expected):
-        assert validator.is_valid(json.loads(raw)) is expected, raw
-        assert core.submit(raw)["ok"] is expected, raw
 
     groups = (
         (candidate, "protocolVersion", [(1.0, True), (1.1, False), (True, False)]),
@@ -51,7 +58,7 @@ def verify_boundaries(core, validator):
         original = target[field]
         for value, expected in examples:
             target[field] = value
-            agree(json.dumps(candidate), expected)
+            agree(candidate, expected)
         target[field] = original
 
     # Exercise the exponent spelling itself instead of normalizing it through Python first.
@@ -67,12 +74,12 @@ def verify_boundaries(core, validator):
                               ("rounding", {"mode": "floor", "scale": 19}, False),
                               ("rounding", {"mode": "halfEven", "scale": 4}, False)):
         variant = dict(rate, input=dict(rate["input"], **{key: value}))
-        agree(json.dumps(variant), valid)
+        agree(variant, valid)
 
     closing = json.loads((ROOT / "examples/calculate-closing.json").read_text(encoding="utf-8"))
     for key, value, valid in (("temporaryAccounts", [], True), ("temporaryAccounts", ["revenue", "revenue"], False),
                               ("clearingAccount", 0, False), ("entryId", "", False)):
-        agree(json.dumps(dict(closing, closing=dict(closing["closing"], **{key: value}))), valid)
+        agree(dict(closing, closing=dict(closing["closing"], **{key: value})), valid)
 
     verify_registers(agree)
 
@@ -90,7 +97,7 @@ def verify_registers(agree):
             del target[path[-1]]
         else:
             target[path[-1]] = value
-        return json.dumps(candidate)
+        return candidate
 
     register, first, opening = ["register"], ["register", "events", 1], ["register", "events", 0]
     for path, value, valid in (
@@ -107,6 +114,7 @@ def verify_registers(agree):
         (register + ["accounts"], {"control": "inventory", "openingOffset": "o", "gain": "g"}, False),
         (first + ["surprise"], "x", False), (first + ["kind"], "receipt", False), (first + ["kind"], "adjust", False),
         (first + ["offset"], "", False), (first + ["offset"], 5, False),
+        (register + ["external"], None, False),
         (register + ["external"], [{"account": "inventory", "amount": "5"}], True),
         (register + ["external"], [{"account": "inventory", "amount": "5", "x": 1}], False),
         (register + ["external"], [{"account": "inventory", "amount": "1" * 65}], False),
@@ -128,7 +136,7 @@ def verify_registers(agree):
                  "events": [{"id": "i1", "kind": "invoice", "party": "p", "document": "d", "amount": "100", "offset": "s",
                              "dueDay": 5}]}
     base = {"protocolVersion": 1, "operation": "calculateRegister", "register": documents}
-    agree(json.dumps(base), True)
+    agree(base, True)
     for path, value, valid in (
         (register + ["asOfDay"], 3652058, True), (register + ["asOfDay"], 3652059, False),
         (register + ["asOfDay"], -1, False), (register + ["asOfDay"], 1.5, False), (register + ["asOfDay"], 2.0, True),
@@ -146,7 +154,7 @@ def verify_registers(agree):
                          {"id": "d", "kind": "depreciate", "item": "x", "periods": 1, "offset": "e"},
                          {"id": "s", "kind": "dispose", "item": "x", "proceeds": "0", "offset": "cash", "amount": "10"}]}
     base = {"protocolVersion": 1, "operation": "calculateRegister", "register": assets}
-    agree(json.dumps(base), True)
+    agree(base, True)
     for path, value, valid in (
         (register + ["events", 0, "life"], 1200, True), (register + ["events", 0, "life"], 0, False),
         (register + ["events", 0, "life"], 1201, False), (register + ["events", 0, "life"], 2.5, False),
@@ -160,12 +168,8 @@ def verify_registers(agree):
     agree(variant(register + ["events", 0, "residual"], drop=True, base=base), False)
 
 
-def verify_expressions(core, validator):
+def verify_expressions(agree):
     """Expression requests that the schema and Core both accept or both reject."""
-    def agree(raw, expected):
-        assert validator.is_valid(json.loads(raw)) is expected, raw
-        assert core.submit(raw)["ok"] is expected, raw
-
     example = json.loads((ROOT / "examples/calculate-expressions.json").read_text(encoding="utf-8"))
     plain = {"protocolVersion": 1, "operation": "calculateExpressions", "expressions": [{"id": "e", "tokens": ["1"]}]}
     for request, valid in (
@@ -182,25 +186,15 @@ def verify_expressions(core, validator):
         (dict(plain, expressions=[{"id": "e", "tokens": ["-12", "3", "-"]}]), True),
         (dict(plain, expressions=[{"id": "e", "tokens": ["1"], "rounding": {"mode": "floor", "scale": 19}}]), False),
         (dict(plain, expressions=[{"id": " e", "tokens": ["1"]}]), False),
+        (dict(plain, ledger=None), False),
         (dict(plain, ledger={"input": example["ledger"]["input"], "unit": "JPY"}), False),
         (dict(example, unknown=True), False),
     ):
-        agree(json.dumps(request), valid)
+        agree(request, valid)
 
 
-def verify_worksheets(core, validator):
+def verify_worksheets(agree):
     """Worksheet, entry-total and cost-volume-profit requests that the schema and Core both accept or both reject."""
-    def agree(request, expected):
-        raw = json.dumps(request)
-        assert validator.is_valid(json.loads(raw)) is expected, raw
-        assert core.submit(raw)["ok"] is expected, raw
-
-    def core_only(request):
-        """Valid for the schema; Core rejects it because the rule spans several records."""
-        raw = json.dumps(request)
-        assert validator.is_valid(json.loads(raw)), raw
-        assert core.submit(raw)["ok"] is False, raw
-
     def load(name):
         return json.loads((ROOT / f"examples/{name}.json").read_text(encoding="utf-8"))
 
@@ -211,14 +205,14 @@ def verify_worksheets(core, validator):
         agree(dict(worksheet, adjustingEntries=adjusting), valid)
     agree({k: v for k, v in worksheet.items() if k != "adjustingEntries"}, False)
     agree(dict(worksheet, surprise=1), False)
-    core_only(dict(worksheet, adjustingEntries=["unknown"]))
-    core_only(dict(worksheet, reporting={"accounts": [], "cashAllocations": []}))  # classification missing
+    agree(dict(worksheet, adjustingEntries=["unknown"]), True, core_accepts=False)
+    agree(dict(worksheet, reporting={"accounts": [], "cashAllocations": []}), True, core_accepts=False)  # classification missing
     agree({k: v for k, v in totals.items() if k != "units"}, False)
     agree(dict(totals, units=[]), False)
     agree(dict(totals, entries=[]), True)
     agree(dict(totals, entries=[{"id": "x", "postings": []}]), False)
-    core_only(dict(totals, entries=[totals["entries"][0], totals["entries"][0]]))  # duplicate entry id
-    core_only(dict(totals, units=[totals["units"][0], totals["units"][0]]))  # duplicate unit
+    agree(dict(totals, entries=[totals["entries"][0]] * 2), True, core_accepts=False)  # duplicate entry id
+    agree(dict(totals, units=[totals["units"][0]] * 2), True, core_accepts=False)  # duplicate unit
     agree(dict(totals, surprise=1), False)
     for field, value, valid in (
         ("price", "9" * 64, True), ("price", "9" * 65, False), ("price", "-" + "9" * 63, True),
@@ -243,9 +237,10 @@ def main():
     core = CoreProcess()
     verify_examples(core, validator)
     example_count = core.calls
-    verify_boundaries(core, validator)
-    verify_expressions(core, validator)
-    verify_worksheets(core, validator)
+    agree = partial(expect_admission, core, validator)
+    verify_boundaries(agree)
+    verify_expressions(agree)
+    verify_worksheets(agree)
     print(f"Schema conformance, {example_count} executable examples and "
           f"{core.calls - example_count} boundary cases passed.")
 

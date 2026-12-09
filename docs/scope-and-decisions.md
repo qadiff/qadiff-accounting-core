@@ -1,5 +1,10 @@
 # Scope and decisions
 
+## 2026-12-09 Optional JSON fields and schema tests
+
+- Parse an optional field after a single object lookup. An absent field uses the caller's default. A supplied value, including JSON null, must pass its field parser.
+- Run boundary requests through both the schema and the executable. The shared assertion preserves raw JSON number spellings and allows different outcomes for rules that Core checks across records.
+
 ## 2026-12-09 Protocol dispatch and test references
 
 - Select the v1 operation before applying the calculation request limit. The dispatch table distinguishes calculation from checking, and a known calculation reaches its handler only after the 16 MiB limit.

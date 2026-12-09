@@ -147,7 +147,9 @@ def located (id error : String) : String :=
 def hasField (j : Json) (name : String) : Bool := (j.getObjVal? name).toOption.isSome
 
 def optionalField (j : Json) (name : String) (parse : Json → Except String α) : Except String (Option α) :=
-  if hasField j name then some <$> readField j name parse else pure none
+  match j.getObjVal? name with
+  | .ok value => some <$> parse value
+  | .error _ => pure none
 
 def parseKey (j : Json) : Except String Key := do
   return ⟨← readField j "account" identifier, ← readField j "unit" identifier⟩

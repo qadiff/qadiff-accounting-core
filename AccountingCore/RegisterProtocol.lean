@@ -134,11 +134,10 @@ private def parseRegister (j : Json) : Except String RegisterRequest := do
         ⟨← account "cost", ← account "accumulated", ← account "gain", ← account "loss", ← account "openingOffset"⟩
         (← readList j "events" maxRegisterEvents (event assetEvent)))
     | _ => throw "REGISTER_TYPE: expected receivables, payables, inventory, or assets"
-  let external ← if hasField j "external" then readList j "external" 10 fun item => do
-      fields item ["account", "amount"]
-      return (← readField item "account" identifier, ← readField item "amount" registerAmount)
-    else pure []
-  return { unit, kind, external }
+  let external ← optionalField j "external" (list · 10 fun item => do
+    fields item ["account", "amount"]
+    return (← readField item "account" identifier, ← readField item "amount" registerAmount))
+  return { unit, kind, external := external.getD [] }
 
 /-- The register's accounts are distinct, and no event offsets against one of them. -/
 private def separateAccounts (kind : RegisterKind) : Except String Unit := do

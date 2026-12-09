@@ -56,7 +56,7 @@ private def ledgerLookup (j : Json) : Except String (String → Option Rat) := d
 
 def handleExpressions (j : Json) : Except String Json := do
   fieldsAmong j ["protocolVersion", "operation", "expressions"] ["ledger"]
-  let lookup ← if hasField j "ledger" then ledgerLookup (← j.getObjVal? "ledger") else pure fun _ => none
+  let lookup := (← optionalField j "ledger" ledgerLookup).getD (fun _ => none)
   let expressions ← readList j "expressions" maxExpressions parseExpression
   let ids := expressions.map (·.id)
   ensure (distinct ids) "DUPLICATE_EXPRESSION_ID"
