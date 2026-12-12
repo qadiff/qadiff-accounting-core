@@ -153,7 +153,7 @@ def oracle_inventory(register):
         allocations = None
         if e["kind"] in ("opening", "receipt"):
             amount = int(e["amount"])
-            if e["kind"] == "receipt" and amount < 0:
+            if amount < 0:
                 raise Reject("AMOUNT_NEGATIVE", e["id"])
             lot = [e["id"], quantity, amount, 0]
             if method == "fifo":
@@ -239,7 +239,7 @@ def oracle_assets(register):
                 accumulated, elapsed = int(e["accumulated"]), e["periods"]
                 if not 0 <= elapsed <= 1200:
                     raise Reject("ELAPSED_RANGE", e["id"])
-                if (accumulated > gross - residual or (elapsed == 0 and accumulated != 0)
+                if (elapsed > life or accumulated > gross - residual or (elapsed == 0 and accumulated != 0)
                         or (elapsed == life and accumulated != gross - residual)):
                     raise Reject("OPENING_DEPRECIATION", e["id"])
                 o.open_post(accounts["cost"], gross)
@@ -852,6 +852,24 @@ def test_opening_order(core):
     compare(core, assets([asset_open("o1"), asset_open("o2", item="c"), asset_acquire("q1")]), "openings first")
 
 
+def test_invalid_opening_balances(core):
+    stock = inv_event("o", "opening", quantity=1, amount=-1)
+    cases = [
+        (inventory([stock], method="fifo"), "AMOUNT_NEGATIVE"),
+        (inventory([stock], method="movingAverage"), "AMOUNT_NEGATIVE"),
+        (assets([asset_open("o", life=4, periods=5, accumulated=900)]), "OPENING_DEPRECIATION"),
+    ]
+    for register, code in cases:
+        reject(core, register, code, "o")
+        try:
+            oracle(register)
+        except Reject as error:
+            assert (error.code, error.event) == (code, "o"), error
+        else:
+            fail(f"Oracle accepted {register['type']} opening expected to fail with {code}:o",
+                 f"oracle accepted {register['type']} opening")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", default=DEFAULT_BINARY)
@@ -864,6 +882,7 @@ def main():
     test_rejections(core)
     test_event_identity(core)
     test_opening_order(core)
+    test_invalid_opening_balances(core)
     if FAILURES:
         categories = {}
         for category, message in FAILURES:

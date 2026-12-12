@@ -1,5 +1,10 @@
 # Scope and decisions
 
+## 2026-12-13 Register opening balances
+
+- Apply the nonnegative inventory amount rule to openings and receipts under both costing methods. Check an opening asset's elapsed periods against its own life after checking the overall range for elapsed periods.
+- Check the error code and event id independently in the executable and the Python reference.
+
 ## 2026-12-09 Optional JSON fields and schema tests
 
 - Parse an optional field after a single object lookup. An absent field uses the caller's default. A supplied value, including JSON null, must pass its field parser.

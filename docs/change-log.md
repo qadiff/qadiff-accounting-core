@@ -1,5 +1,9 @@
 # Change log
 
+## Register opening validation in the Python reference — 2026-12-13
+
+- Clarify the specification and match Core's existing validation for negative opening inventory amounts and elapsed periods beyond an opening asset's life. Add rejection cases that exercise both the executable and the independent Python reference.
+
 ## Optional JSON parsing and schema test assertions — 2026-12-09
 
 - Reuse the optional-field reader for an expression ledger and a register's external balances.
