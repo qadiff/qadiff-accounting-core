@@ -1,5 +1,9 @@
 # Change log
 
+## Register movements with zero ledger amounts — 2026-12-13
+
+- Document that register events with only zero postings appear in `movements` and produce no proposed entry. Cover a zero-cost FIFO issue and a zero-depreciation event in the executable tests.
+
 ## Register opening validation in the Python reference — 2026-12-13
 
 - Clarify the specification and match Core's existing validation for negative opening inventory amounts and elapsed periods beyond an opening asset's life. Add rejection cases that exercise both the executable and the independent Python reference.

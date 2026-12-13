@@ -12,7 +12,8 @@ def replaceFirst {α} (p : α → Bool) (f : α → α) : List α → List α
   | [] => []
   | a :: as => if p a then f a :: as else a :: replaceFirst p f as
 
-/-- Opening balances accumulated per account, in order of first appearance, and one entry per event. -/
+/-- Opening balances accumulated per account, in order of first appearance, and one entry per
+nonopening event with nonzero postings. -/
 structure ProposedLedger where
   opening : List (String × Int) := []
   entries : List Entry := []

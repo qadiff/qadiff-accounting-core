@@ -469,6 +469,29 @@ def test_fixed_assets(core):
         "0", "600", "300", "-300"), last
 
 
+def test_zero_cost_inventory_issue(core):
+    register = inventory([inv_event("receipt", "receipt", quantity=2, amount=1, offset="cash"),
+                          inv_event("first", "issue", quantity=1, offset="cogs"),
+                          inv_event("second", "issue", quantity=1, offset="cogs")])
+    result = compare(core, register, "zero-cost FIFO issue")
+    assert [(m["id"], m["amount"], m["balanceQuantity"]) for m in result["movements"]] == [
+        ("receipt", "1", "2"), ("first", "1", "1"), ("second", "0", "0"),
+    ]
+    assert [e["id"] for e in result["entries"]] == ["receipt", "first"]
+    stock = next(row for row in result["ledger"]["rows"] if row["account"] == "inv")
+    assert (stock["debit"], stock["credit"], stock["closing"]) == ("1", "1", "0")
+
+
+def test_zero_depreciation(core):
+    register = assets([asset_acquire("acquisition", item="a", amount=100, residual=100), depreciate("period")])
+    result = compare(core, register, "zero depreciation")
+    assert [m["id"] for m in result["movements"]] == ["acquisition", "period"]
+    movement = result["movements"][1]
+    assert (movement["depreciation"], movement["elapsed"], movement["bookValue"]) == ("0", 1, "100")
+    assert [e["id"] for e in result["entries"]] == ["acquisition"]
+    assert {r["account"]: r["closing"] for r in result["ledger"]["rows"]} == {"cash": "-100", "cost": "100"}
+
+
 def test_fixed_receivables(core):
     events = [doc_event("i1", "invoice", amount=10001, offset="sales", due=100),
               doc_event("p1", "payment", amount=2503, offset="cash")]
@@ -876,6 +899,8 @@ def main():
     core = CoreProcess(parser.parse_args().binary)
     test_fixed_inventory(core)
     test_fixed_assets(core)
+    test_zero_cost_inventory_issue(core)
+    test_zero_depreciation(core)
     test_fixed_receivables(core)
     test_edge_cases(core)
     test_random(core, random.Random(20250601))

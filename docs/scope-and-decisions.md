@@ -1,5 +1,9 @@
 # Scope and decisions
 
+## 2026-12-13 Register movements with zero ledger amounts
+
+- Keep every valued event in the register movements. Omit zero postings and emit a proposed entry with the event id whenever postings remain, so the proposed ledger meets the requirement for nonempty posting lists.
+
 ## 2026-12-13 Register opening balances
 
 - Apply the nonnegative inventory amount rule to openings and receipts under both costing methods. Check an opening asset's elapsed periods against its own life after checking the overall range for elapsed periods.

@@ -185,7 +185,7 @@ Rules, rejected with `<CODE>:<event id>`:
 - Straight-line depreciation releases the depreciable amount over the remaining life by cumulative rounding. It may not exceed the remaining life (`DEPRECIATION_EXCEEDS_LIFE`).
 - Disposing a cost (positive: `AMOUNT_NOT_POSITIVE`; proceeds nonnegative: `PROCEEDS_NEGATIVE`; at most the remaining cost: `DISPOSAL_EXCEEDS_COST`, checked in this order) keeps the rounded proportional residual with the remaining cost. It removes the rounded proportional accumulated depreciation, clamped so that both parts keep book value at least their residual, and restarts depreciation of the remaining book value above residual over the remaining life. The gain or loss is proceeds minus the disposed book value.
 
-Proposed postings use the caller's accounts. Openings accumulate per account against `openingOffset`. Other events post one entry with the event id and its nonzero amounts:
+Proposed postings use the caller's accounts. Openings accumulate per account against `openingOffset`. Each nonopening event with nonzero postings produces one proposed entry with the event id. Core omits zero postings. If all of an event's postings are zero, the event still appears in `movements` and contributes no entry to the proposed ledger. Each entry therefore has the nonempty posting list required by §2.
 
 | Event | Debit-positive postings |
 |---|---|
